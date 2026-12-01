@@ -52,6 +52,8 @@ const PATHS = {
   check: 'M5 12l5 5L20 7',
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
+  chevronUp: 'M6 15l6-6 6 6',
+  chevronDown: 'M6 9l6 6 6-6',
 } as const
 
 function Icon({ name, className = 'h-4 w-4' }: { name: keyof typeof PATHS; className?: string }) {
@@ -91,7 +93,7 @@ export function useAgencyClock() {
   }, [])
 }
 
-export function AgencyClock() {
+export function AgencyClock({ className = '' }: { className?: string } = {}) {
   const day = useWorldStore((s) => Math.floor(s.day))
   const speed = useWorldStore((s) => s.speed)
   const setSpeed = useWorldStore((s) => s.setSpeed)
@@ -104,7 +106,7 @@ export function AgencyClock() {
     ['fast', 'fast', 'Fast: 10 days a second'],
   ]
   return (
-    <div className="flex items-center gap-3">
+    <div className={`flex items-center gap-3 max-sm:gap-2 ${className}`}>
       <Readout label={waiting ? 'Waiting' : 'Agency'} title={waiting ? 'Time waits for your decision' : 'Agency time'}>
         {/* Plain text, not a Flap: the day ticks every second and a constant roll would blur it */}
         <span className={waiting ? 'text-caution' : ''}>{`Day ${day}`}</span>
@@ -124,7 +126,7 @@ export function AgencyClock() {
             aria-label={label}
             title={label}
             onClick={() => setSpeed(s)}
-            className={`fp-btn-ghost h-7 w-8 justify-center !rounded-none !p-0 ${i > 0 ? 'border-l border-rule' : ''} ${
+            className={`fp-btn-ghost h-7 w-8 justify-center !rounded-none !p-0 touch:h-9 touch:w-10 ${i > 0 ? 'border-l border-rule' : ''} ${
               speed === s ? '!bg-kapton !text-kapton-ink' : ''
             }`}
           >
@@ -155,18 +157,18 @@ function Flash({ value, children }: { value: number; children: ReactNode }) {
   return <span className={`transition-colors duration-500 ${dir === 'up' ? 'text-go' : dir === 'down' ? 'text-nogo' : ''}`}>{children}</span>
 }
 
-export function AgencyWallet() {
+export function AgencyWallet({ className = '' }: { className?: string } = {}) {
   const funds = useWorldStore((s) => s.funds)
   const popularity = useWorldStore((s) => s.popularity)
   const detail = useUiStore((s) => s.agencyWalletDetail)
   const setDetail = useUiStore((s) => s.setAgencyWalletDetail)
   const toggle = (key: 'funds' | 'popularity') => setDetail(detail === key ? null : key)
   const cell = (active: boolean) =>
-    `flex flex-col items-start border px-2.5 py-1 leading-tight transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-kapton ${
+    `flex flex-col items-start border px-2.5 py-1 leading-tight transition-colors max-sm:min-w-0 max-sm:flex-1 max-sm:px-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-kapton ${
       active ? 'border-kapton bg-ink-3' : 'border-rule hover:border-rule-strong hover:bg-ink-2'
     }`
   return (
-    <div className="relative flex items-stretch gap-1.5" aria-label="Agency">
+    <div className={`relative flex items-stretch gap-1.5 max-sm:min-w-0 max-sm:flex-[1_1_12rem] ${className}`} aria-label="Agency">
       <button
         type="button"
         onClick={() => toggle('funds')}
@@ -221,10 +223,10 @@ function WalletBreakdown({ detail, onClose }: { detail: 'funds' | 'popularity'; 
           ['Mission failed', `${popularityEffects.missionFailed}%`],
         ]
   return (
-    <Sheet tone="raised" className="absolute right-0 top-full z-40 mt-2 w-72 p-3 text-paper">
+    <Sheet tone="raised" className="absolute right-0 top-full z-40 mt-2 w-72 p-3 text-paper max-sm:left-0 max-sm:right-auto max-sm:w-[min(18rem,calc(100vw-1.5rem))]">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="fp-label">{detail === 'funds' ? 'Where money comes from' : 'What popularity changes'}</span>
-        <button type="button" aria-label="Close" onClick={onClose} className="fp-btn-ghost !p-1">
+        <button type="button" aria-label="Close" onClick={onClose} className="fp-btn-ghost !p-1 touch:!p-2.5">
           <Icon name="close" className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -276,6 +278,8 @@ const stepOf: Record<MissionStage, number> = {
   partial: 4,
   failed: 4,
 }
+/** The stage tag on a phone, where "Flying to the Moon" would not fit beside the title */
+const STAGE_SHORT: Partial<Record<MissionStage, string>> = { transfer: 'En route', partial: 'Partial' }
 const stageTone: Record<MissionStage, TagTone> = {
   planning: 'neutral',
   building: 'kapton',
@@ -331,14 +335,17 @@ export function MissionPanel({
   const budget = difficultyPresets[difficulty].budgetCap
   const over = !!sim && isSimComplete(sim)
   const pct = Math.round(status.progress * 100)
+  // Phones: the panel is the status and its one action; the rest folds behind Details (from `sm` it is all shown)
+  const [open, setOpen] = useState(false)
+  const folded = open ? '' : 'max-sm:hidden'
 
   if (!missionOpen) {
     return (
-      <Sheet as="section" tone="raised" aria-label="Current mission" className="p-4 text-paper">
+      <Sheet as="section" tone="raised" aria-label="Current mission" className="z-20 p-4 text-paper max-sm:p-3">
         <h2 className="fp-label">Current mission</h2>
-        <p className="mt-2 fp-display text-base text-paper">No mission running</p>
+        <p className="mt-2 fp-display text-base text-paper max-sm:mt-1">No mission running</p>
         <p className="mt-1 text-xs text-paper-dim">Pick the next mission. The government pays part of its budget.</p>
-        <button type="button" onClick={onNewMission} className="fp-btn-primary mt-3 w-full justify-center">
+        <button type="button" onClick={onNewMission} className="fp-btn-primary mt-3 w-full justify-center max-sm:min-h-11">
           <Icon name="plus" className="h-3.5 w-3.5" /> New mission
         </button>
       </Sheet>
@@ -356,19 +363,33 @@ export function MissionPanel({
   const iceBlock = iceBlockCause(flownDesign)
 
   return (
-    <Sheet as="section" tone="raised" aria-label="Current mission" className="flex min-h-0 flex-col p-4 text-paper">
-      <div className="flex items-center justify-between gap-2">
-        <span className="fp-label text-[0.62rem] text-paper-faint">Current mission</span>
-        <Tag tone={stageTone[status.stage]}>{STAGE_NAMES[status.stage]}</Tag>
+    <Sheet as="section" tone="raised" aria-label="Current mission" className="flex min-h-0 flex-col p-4 text-paper max-sm:relative max-sm:p-3">
+      <div className="flex items-center justify-between gap-2 max-sm:absolute max-sm:right-3 max-sm:top-3 max-sm:z-10">
+        <span className="fp-label text-[0.62rem] text-paper-faint max-sm:hidden">Current mission</span>
+        <div className="flex items-center gap-1.5">
+          <Tag tone={stageTone[status.stage]}>
+            <span className="max-sm:hidden">{STAGE_NAMES[status.stage]}</span>
+            <span className="sm:hidden">{STAGE_SHORT[status.stage] ?? STAGE_NAMES[status.stage]}</span>
+          </Tag>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-label={open ? 'Hide mission details' : 'Show mission details'}
+            className="fp-btn-ghost h-9 w-9 justify-center !p-0 sm:hidden"
+          >
+            <Icon name={open ? 'chevronDown' : 'chevronUp'} className="h-4 w-4" />
+          </button>
+        </div>
       </div>
-      <h2 className="mt-1 fp-display text-lg leading-tight text-paper">Lunar Ice Mapper</h2>
-      <p className="text-[11px] text-paper-dim">Map water ice at the Moon's south pole</p>
+      <h2 className="mt-1 fp-display text-lg leading-tight text-paper max-sm:mt-0 max-sm:flex max-sm:min-h-9 max-sm:items-center max-sm:pr-32 max-sm:text-base">Lunar Ice Mapper</h2>
+      <p className="text-[11px] text-paper-dim max-sm:hidden">Map water ice at the Moon's south pole</p>
 
-      <div className="mt-3">
+      <div className={`mt-3 ${folded}`}>
         <Stepper stage={status.stage} />
       </div>
 
-      <div className="mt-3">
+      <div className="mt-3 max-sm:mt-1.5">
         <div className="text-xs text-paper">{status.next}</div>
         <div
           className="mt-1.5 h-1.5 overflow-hidden border border-rule bg-ink-0"
@@ -383,7 +404,7 @@ export function MissionPanel({
       </div>
 
       {cannotMapIce && (
-        <div role="note" className="mt-3 border-l-[3px] border-caution bg-caution/10 px-2.5 py-2 text-xs text-paper">
+        <div role="note" className={`mt-3 border-l-[3px] border-caution bg-caution/10 px-2.5 py-2 text-xs text-paper ${folded}`}>
           <span className="fp-label mr-1 text-caution">Caution</span>
           <span className="font-semibold">This craft cannot map ice.</span> {iceBlock.text}
           {sim && !over ? ' Ice mapped will stay at 0%.' : ' Change the instruments at the Research Lab.'}
@@ -391,17 +412,17 @@ export function MissionPanel({
       )}
 
       {sim && (
-        <div className="mt-3">
+        <div className="mt-3 max-sm:mt-2">
           <FlightViewToggle sim={sim} />
         </div>
       )}
 
       {sim ? (
-        <div className="mt-3 border-y border-rule py-2">
+        <div className={`mt-3 border-y border-rule py-2 ${folded}`}>
           <FlightPlan sim={sim} />
         </div>
       ) : (
-        <div className="mt-3 grid grid-cols-3 border-y border-rule py-1">
+        <div className={`mt-3 grid grid-cols-3 border-y border-rule py-1 ${folded}`}>
           <Stat label="Budget" value={money(budget)} />
           <Stat label="Gov pays" value={money(f.grant)} />
           <Stat label="You pay" value={money(f.agencyPays)} tone="text-kapton" />
@@ -409,13 +430,13 @@ export function MissionPanel({
       )}
 
       {action && onOpenStatus && (
-        <button type="button" onClick={onOpenStatus} className="fp-btn-primary mt-3 w-full justify-center">
+        <button type="button" onClick={onOpenStatus} className="fp-btn-primary mt-3 w-full justify-center max-sm:mt-2 max-sm:min-h-11">
           {action}
         </button>
       )}
 
       {sim && (
-        <div className="mt-3 flex min-h-0 flex-col">
+        <div className={`mt-3 flex min-h-0 flex-col ${folded}`}>
           <h3 className="fp-label border-b border-rule pb-1">Mission log</h3>
           {log.length === 0 ? (
             <p className="mt-1 text-xs text-paper-faint">Nothing yet.</p>
@@ -437,7 +458,7 @@ export function MissionPanel({
         onClick={onNewMission}
         disabled={!over}
         title={over ? 'Choose the next mission' : 'One mission at a time: finish this one first'}
-        className="fp-btn-secondary mt-3 justify-center disabled:cursor-not-allowed disabled:opacity-40"
+        className={`fp-btn-secondary mt-3 justify-center disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-11 ${folded}`}
       >
         <Icon name="plus" className="h-3.5 w-3.5" /> New mission
       </button>
@@ -605,7 +626,7 @@ function Ledger({
           </li>
         ))}
       </Eng>
-      <div className="mt-1 flex justify-between text-sm font-semibold">
+      <div className="mt-1 flex justify-between text-sm font-semibold max-sm:flex-wrap max-sm:gap-x-2">
         <span className="text-paper">{total?.label ?? netLabel ?? 'Net'}</span>
         <span className={`fp-data whitespace-nowrap ${total ? 'text-paper' : net >= 0 ? 'text-go' : 'text-nogo'}`}>{total?.text ?? fmt(net)}</span>
       </div>
@@ -642,14 +663,15 @@ export function MissionResultDialog({
   // Lost for want of a reserve ("Accept the loss"): one link to where the reserve is set (QC, 15 Nov)
   const reserveFix = result.outcome === 'failed' && lostForWantOfReserve(sim)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-0/80 p-4" onClick={close}>
+    <div className="fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-ink-0/80 p-4 max-sm:p-3 short:p-3" onClick={close}>
+      {/* m-auto centres the card and, when it is taller than the screen, lets the backdrop scroll from its top */}
       <Sheet
         tone="raised"
         role="dialog"
         aria-modal="true"
         aria-label={look.title}
         onClick={(e: MouseEvent) => e.stopPropagation()}
-        className="w-full max-w-md text-paper"
+        className="m-auto w-full max-w-md text-paper short:max-w-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-rule p-5 pb-4">
           <div className="min-w-0">
@@ -711,14 +733,14 @@ export function MissionResultDialog({
                 close()
                 reviseAt(RESERVE_FIX.step)
               }}
-              className="text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper"
+              className="text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper max-sm:py-2.5 touch:py-2.5"
             >
               {fixLabel({ step: RESERVE_FIX.step, action: RESERVE_FIX.action, buildingName: '' })}
             </button>
           </div>
         )}
 
-        <div className="mt-4 flex gap-2 border-t border-rule p-4">
+        <div className="mt-4 flex gap-2 border-t border-rule p-4 short:sticky short:bottom-0 short:mt-2 short:bg-inherit short:py-2.5">
           {onReport && (
             <button
               type="button"
@@ -726,7 +748,7 @@ export function MissionResultDialog({
                 close()
                 onReport()
               }}
-              className="fp-btn-secondary flex-1 justify-center"
+              className="fp-btn-secondary flex-1 justify-center max-sm:min-h-11 touch:min-h-11"
             >
               See the report
             </button>
@@ -737,11 +759,11 @@ export function MissionResultDialog({
               close()
               onNewMission()
             }}
-            className="fp-btn-primary flex-1 justify-center"
+            className="fp-btn-primary flex-1 justify-center max-sm:min-h-11 touch:min-h-11"
           >
             New mission
           </button>
-          <button type="button" onClick={close} aria-label="Close" className="fp-btn-ghost px-3">
+          <button type="button" onClick={close} aria-label="Close" className="fp-btn-ghost px-3 max-sm:min-h-11 max-sm:min-w-11 touch:min-h-11 touch:min-w-11">
             <Icon name="close" />
           </button>
         </div>

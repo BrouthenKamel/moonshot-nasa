@@ -340,7 +340,7 @@ function Go({ a, mission }: { a: ActiveMission; mission: CampaignMission }) {
           <span className="font-semibold">{chancePercent(mission, a.picks)}%</span>
         </p>
         <p className="mt-1 text-xs text-paper-dim">
-          The base is the mission's own risk; each choice adds or takes points. Click a choice above to change it.
+          The base is the mission's own risk; each choice adds or takes points. Pick a different choice above to change it.
         </p>
       </div>
     </Frame>
@@ -407,7 +407,7 @@ function Cruise({ a, mission }: { a: ActiveMission; mission: CampaignMission }) 
       </svg>
       <div className="fp-label text-[0.7rem] text-kapton">Month {month} of {total}</div>
       <p className="mt-2 text-lg text-paper">{cruiseLine}</p>
-      <button type="button" onClick={done} className="fp-btn-ghost absolute right-4 top-4">
+      <button type="button" onClick={done} className="fp-btn-ghost absolute right-4 top-4 max-sm:min-h-11 touch:min-h-11">
         Skip ▸
       </button>
     </div>

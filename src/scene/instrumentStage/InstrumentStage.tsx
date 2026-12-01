@@ -6,7 +6,7 @@ import { getOrbitById } from '../../data/orbits'
 import { useDropTarget } from '../../ui/interaction/drag'
 import { Scene } from './Scene'
 import { Effects } from '../space/Effects'
-import { ForecastCorner, ForecastPanel, ReadOuts, TitleLine } from './Overlays'
+import { ForecastChip, ForecastCorner, ForecastPanel, PassChip, ReadOuts, TitleLine } from './Overlays'
 import { InstrumentBar } from './InstrumentBar'
 import { DesignDeltaLine } from '../../viz/DesignDeltaLine'
 import { satHeight, type Pass } from './frame'
@@ -28,7 +28,19 @@ const reducedMotion = () => window.matchMedia(REDUCE_MOTION).matches
  * step then lays the instrument picks over its foot, and floats `topLeft` under the forecast. Without it, the stage keeps its own title,
  * card bar and change line under it.
  */
-export default function InstrumentStage({ fill = false, topLeft }: { fill?: boolean; topLeft?: ReactNode }) {
+export default function InstrumentStage({
+  fill = false,
+  topLeft,
+  bare = false,
+  onShadow,
+}: {
+  fill?: boolean
+  topLeft?: ReactNode
+  /** With `fill`, on a phone: only the scene, the forecast chip and the pass chip; the read-outs go in the page's own column */
+  bare?: boolean
+  /** Tells the page when the craft is over a crater that never sees the Sun (the column's read-outs follow it) */
+  onShadow?: (over: boolean) => void
+}) {
   const design = useGameStore((s) => s.design)
   const previewPatch = useUiStore((s) => s.previewPatch)
   const difficulty = useGameStore((s) => s.difficulty)
@@ -36,7 +48,11 @@ export default function InstrumentStage({ fill = false, topLeft }: { fill?: bool
   const day = useAgencyStore((s) => s.day)
 
   const [dragged, setDragged] = useState(false)
-  const [overShadow, setOverShadow] = useState(false)
+  const [overShadow, setOverShadowState] = useState(false)
+  const setOverShadow = (over: boolean) => {
+    setOverShadowState(over)
+    onShadow?.(over)
+  }
   const still = useSyncExternalStore(subscribeMotion, reducedMotion, () => false)
   const [pass] = useState<Pass>(() => ({ offset: 18 }))
   const [camera] = useState(() => ({
@@ -63,6 +79,20 @@ export default function InstrumentStage({ fill = false, topLeft }: { fill?: bool
       }
     },
   })
+
+  if (fill && bare)
+    return (
+      <div {...cradleDrop.handlers} className="absolute inset-0 overflow-hidden bg-[#03050a]">
+        <Canvas dpr={[1, 1.5]} camera={camera}>
+          <Scene pass={pass} h={h} views={model.instruments} still={still} onShadow={setOverShadow} />
+          <Effects preset="space" bloom={0.35} />
+        </Canvas>
+        <ForecastChip forecast={model.forecast} />
+        <div className="hud-fade pointer-events-none absolute bottom-2 left-2 right-2">
+          <PassChip overShadow={overShadow} />
+        </div>
+      </div>
+    )
 
   if (fill)
     return (

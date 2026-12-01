@@ -66,19 +66,19 @@ export function ResourceStrip() {
             setDesignStep(firstFix)
           }}
           title={`${fixHint}. Click to go there.`}
-          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-8 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm hover:brightness-125 ${statusVerdict.tone}`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-10 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm hover:brightness-125 ${statusVerdict.tone}`}
         >
           <span className={`h-2 w-2 rounded-full ${statusVerdict.dot}`} />
-          <span className="max-sm:hidden">{statusVerdict.label}</span>
-          <span className="sm:hidden">{statusVerdict.short}</span>
+          <span className="max-sm:hidden short:hidden">{statusVerdict.label}</span>
+          <span className="sm:hidden short:inline!">{statusVerdict.short}</span>
         </button>
       ) : (
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-8 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm ${statusVerdict.tone}`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-10 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm ${statusVerdict.tone}`}
         >
           <span className={`h-2 w-2 rounded-full ${statusVerdict.dot}`} />
-          <span className="max-sm:hidden">{statusVerdict.label}</span>
-          <span className="sm:hidden">{statusVerdict.short}</span>
+          <span className="max-sm:hidden short:hidden">{statusVerdict.label}</span>
+          <span className="sm:hidden short:inline!">{statusVerdict.short}</span>
         </div>
       )}
 

@@ -12,6 +12,7 @@ import { hoursAfterSwitch, rememberHours } from './comms/hours'
 import { PickRow, PickTile, SignalPath, type PickTone } from './comms/CommsPick'
 import { nextLabel, stepTitle } from '../kit/stepNumbers'
 import { PlanChecks, PlanHeadline, PlanMeter, PlanNav, PlanOdds, PlanPanel, PlanRow, PlanRows } from './plan/PlanPanel'
+import { useLayout } from './launch/useLayout'
 
 /*
  * Step 07 · Communications: how the data gets home, on one screen. On the left the signal path
@@ -88,7 +89,7 @@ function ContactTime({ hours, maxHours, onChange }: { hours: number; maxHours: n
         disabled={maxHours <= min}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-valuetext={`${hours} hours a day`}
-        className="mt-1 w-full accent-[var(--color-kapton)]"
+        className="mt-1 w-full accent-[var(--color-kapton)] touch:h-8"
       />
       <div className="flex justify-between fp-data text-[0.6rem] text-paper-faint">
         <span>{min} h</span>
@@ -103,7 +104,10 @@ export function CommsScreen() {
   const design = useGameStore((s) => s.design)
   const difficulty = useGameStore((s) => s.difficulty)
   const updateDesign = useGameStore((s) => s.updateDesign)
+  const setDesignStep = useGameStore((s) => s.setDesignStep)
   const setPreviewPatch = useUiStore((s) => s.setPreviewPatch)
+  const layout = useLayout()
+  const compact = layout !== 'wide'
   const { budgets, checks, previewBudgets, previewChecks, previewPatch } = useDesignPreview()
   const b = previewBudgets ?? budgets
   const shownChecks = (previewChecks ?? checks).checks
@@ -135,87 +139,123 @@ export function CommsScreen() {
     .filter((c) => c !== undefined)
     .map((c) => ({ label: c.resource, status: c.status, reason: c.reason }))
 
+  const picks = (
+    <>
+      <SignalPath
+        radioId={radioId}
+        radioName={radio?.name ?? 'No radio'}
+        stationId={stationId}
+        stationName={station?.name ?? 'No dish'}
+        kbps={b.linkKbps}
+        hours={b.contactHours}
+        tone={tone}
+        compact={compact}
+      />
+
+      <PickRow title="Radio on the spacecraft" hint="Each card: data it would bring home" compact={compact}>
+        {radios.map((r) => {
+          const whatIf = computeBudgets({ ...design, radio: r.id }, difficulty)
+          const note = radioNote(r, design, whatIf)
+          return (
+            <PickTile
+              key={r.id}
+              id={r.id}
+              tag={RADIO_TAG[r.id] ?? 'Radio'}
+              name={r.name}
+              figure={whatIf.downlinkPerTurn > 0 ? mb(whatIf.downlinkPerTurn) : 'No link home'}
+              figureTone={homeTone(whatIf)}
+              detail={`${r.mass} kg · ${r.volume} U · $${r.cost}M`}
+              note={note?.text}
+              noteTone={note?.tone}
+              selected={design.radio === r.id}
+              compact={compact}
+              onPick={() => updateDesign({ radio: r.id })}
+              onPreview={preview({ radio: r.id })}
+            />
+          )
+        })}
+      </PickRow>
+
+      <PickRow title="Dish on Earth" hint={station ? dishTrade(station, b.groundCostPerTurn) : undefined} compact={compact}>
+        {groundStations.map((s) => {
+          const whatIf = computeBudgets({ ...design, ...stationPatch(s) }, difficulty)
+          const note = stationNote(s)
+          return (
+            <PickTile
+              key={s.id}
+              id={s.id}
+              scene
+              tag={STATION_TAG[s.id] ?? 'Dish'}
+              name={s.name}
+              figure={whatIf.downlinkPerTurn > 0 ? mb(whatIf.downlinkPerTurn) : 'No link home'}
+              figureTone={homeTone(whatIf)}
+              detail={stationDetail(s, whatIf.groundCostPerTurn)}
+              note={note.text}
+              noteTone={note.tone}
+              selected={design.groundStation === s.id}
+              compact={compact}
+              onPick={() => updateDesign(stationPatch(s))}
+              onPreview={preview(stationPatch(s))}
+            />
+          )
+        })}
+      </PickRow>
+    </>
+  )
+
+  const dashboard = (
+    <PlanPanel fill={compact}>
+      <PlanHeadline kicker={stepTitle('comms')} value={Math.round(b.downlinkPerTurn).toLocaleString('en-US')} unit="MB/month" line={line} />
+      <PlanMeter label="Of the data made, gets home" pct={share} tone={tone} />
+      <PlanRows>
+        <PlanRow label="Link" value={b.linkKbps > 0 ? `${b.linkKbps} kbps` : 'none'} tone={b.linkKbps > 0 ? undefined : 'red'} />
+        <PlanRow label="Instruments make" value={`${Math.round(b.dataPerTurn)} MB`} sub="a month" />
+        <PlanRow label="Dish cost" value={money(b.groundCostPerTurn)} sub="a month" />
+        <PlanRow label="Stored on board" value={`${Math.round(b.storageCapacity).toLocaleString('en-US')} MB`} sub="waits for a pass" />
+        <PlanRow label="Radio power" value={radio ? `${radio.listenPower} / ${radio.transmitPower} W` : '—'} sub="listen / transmit" />
+        <PlanRow label="Radio" value={radio ? `${radio.mass} kg · ${radio.volume} U` : '—'} sub={radio ? `$${radio.cost}M` : undefined} />
+      </PlanRows>
+      <ContactTime
+        hours={design.contactHours ?? station?.defaultHours ?? 1}
+        maxHours={getGroundStationById(design.groundStation)?.contactHoursPerDay ?? 1}
+        onChange={(h) => updateDesign({ contactHours: h })}
+      />
+      <PlanChecks checks={commsChecks} />
+      <PlanOdds />
+      {/* A phone upright has its own bar at the foot of the screen: the panel is far down the page */}
+      {layout !== 'portrait' && <PlanNav next={{ label: nextLabel('comms'), to: 'go-nogo' }} />}
+    </PlanPanel>
+  )
+
+  // A phone upright: the choices first, then the dashboard, one page that scrolls (Next stays at the foot)
+  if (layout === 'portrait')
+    return (
+      <div className="flex min-h-full flex-col">
+        <div className="flex flex-1 flex-col gap-3 p-3">
+          <div className="flex flex-col gap-3">{picks}</div>
+          {dashboard}
+        </div>
+        <div className="sticky bottom-0 z-20 border-t border-rule bg-ink-1 px-3 py-2">
+          <button type="button" onClick={() => setDesignStep('go-nogo')} className="tactical-btn-next min-h-11 w-full justify-center">
+            {nextLabel('comms')}
+          </button>
+        </div>
+      </div>
+    )
+  // On its side: the choices in one scrolling column, the dashboard in another
+  if (layout === 'landscape')
+    return (
+      <div className="flex h-full">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">{picks}</div>
+        <div className="w-[19.5rem] shrink-0 overflow-y-auto overscroll-contain border-l border-rule p-2">{dashboard}</div>
+      </div>
+    )
+
   return (
     <div className="flex h-full min-h-[560px] gap-4 overflow-hidden p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <SignalPath
-          radioId={radioId}
-          radioName={radio?.name ?? 'No radio'}
-          stationId={stationId}
-          stationName={station?.name ?? 'No dish'}
-          kbps={b.linkKbps}
-          hours={b.contactHours}
-          tone={tone}
-        />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">{picks}</div>
 
-        <PickRow title="Radio on the spacecraft" hint="Each card: data it would bring home">
-          {radios.map((r) => {
-            const whatIf = computeBudgets({ ...design, radio: r.id }, difficulty)
-            const note = radioNote(r, design, whatIf)
-            return (
-              <PickTile
-                key={r.id}
-                id={r.id}
-                tag={RADIO_TAG[r.id] ?? 'Radio'}
-                name={r.name}
-                figure={whatIf.downlinkPerTurn > 0 ? mb(whatIf.downlinkPerTurn) : 'No link home'}
-                figureTone={homeTone(whatIf)}
-                detail={`${r.mass} kg · ${r.volume} U · $${r.cost}M`}
-                note={note?.text}
-                noteTone={note?.tone}
-                selected={design.radio === r.id}
-                onPick={() => updateDesign({ radio: r.id })}
-                onPreview={preview({ radio: r.id })}
-              />
-            )
-          })}
-        </PickRow>
-
-        <PickRow title="Dish on Earth" hint={station ? dishTrade(station, b.groundCostPerTurn) : undefined}>
-          {groundStations.map((s) => {
-            const whatIf = computeBudgets({ ...design, ...stationPatch(s) }, difficulty)
-            const note = stationNote(s)
-            return (
-              <PickTile
-                key={s.id}
-                id={s.id}
-                scene
-                tag={STATION_TAG[s.id] ?? 'Dish'}
-                name={s.name}
-                figure={whatIf.downlinkPerTurn > 0 ? mb(whatIf.downlinkPerTurn) : 'No link home'}
-                figureTone={homeTone(whatIf)}
-                detail={stationDetail(s, whatIf.groundCostPerTurn)}
-                note={note.text}
-                noteTone={note.tone}
-                selected={design.groundStation === s.id}
-                onPick={() => updateDesign(stationPatch(s))}
-                onPreview={preview(stationPatch(s))}
-              />
-            )
-          })}
-        </PickRow>
-      </div>
-
-      <PlanPanel>
-        <PlanHeadline kicker={stepTitle('comms')} value={Math.round(b.downlinkPerTurn).toLocaleString('en-US')} unit="MB/month" line={line} />
-        <PlanMeter label="Of the data made, gets home" pct={share} tone={tone} />
-        <PlanRows>
-          <PlanRow label="Link" value={b.linkKbps > 0 ? `${b.linkKbps} kbps` : 'none'} tone={b.linkKbps > 0 ? undefined : 'red'} />
-          <PlanRow label="Instruments make" value={`${Math.round(b.dataPerTurn)} MB`} sub="a month" />
-          <PlanRow label="Dish cost" value={money(b.groundCostPerTurn)} sub="a month" />
-          <PlanRow label="Stored on board" value={`${Math.round(b.storageCapacity).toLocaleString('en-US')} MB`} sub="waits for a pass" />
-          <PlanRow label="Radio power" value={radio ? `${radio.listenPower} / ${radio.transmitPower} W` : '—'} sub="listen / transmit" />
-          <PlanRow label="Radio" value={radio ? `${radio.mass} kg · ${radio.volume} U` : '—'} sub={radio ? `$${radio.cost}M` : undefined} />
-        </PlanRows>
-        <ContactTime
-          hours={design.contactHours ?? station?.defaultHours ?? 1}
-          maxHours={getGroundStationById(design.groundStation)?.contactHoursPerDay ?? 1}
-          onChange={(h) => updateDesign({ contactHours: h })}
-        />
-        <PlanChecks checks={commsChecks} />
-        <PlanOdds />
-        <PlanNav next={{ label: nextLabel('comms'), to: 'go-nogo' }} />
-      </PlanPanel>
+      {dashboard}
     </div>
   )
 }

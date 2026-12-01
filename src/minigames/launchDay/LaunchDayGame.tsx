@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { audio } from '../../assets/audio'
+import { BodyPortal } from '../../ui/flight/BodyPortal'
 import type { Design } from '../../sim/types'
 import {
   EVENTS,
@@ -195,7 +196,7 @@ function drawSky(
   ctx.globalAlpha = 1
   ctx.restore()
 
-  drawLadder(ctx, s, H, dpr)
+  drawLadder(ctx, s, W, H, dpr)
 }
 
 function drawRocket(ctx: CanvasRenderingContext2D, s: LaunchState, x: number, y: number, L: number) {
@@ -308,7 +309,7 @@ function drawDebris(
 }
 
 /** The climb as a ladder up the left edge: where you are between the pad and orbit */
-function drawLadder(ctx: CanvasRenderingContext2D, s: LaunchState, H: number, dpr: number) {
+function drawLadder(ctx: CanvasRenderingContext2D, s: LaunchState, W: number, H: number, dpr: number) {
   const marks: [number, string][] = [
     [0, 'PAD'],
     [2, 'clouds'],
@@ -320,7 +321,8 @@ function drawLadder(ctx: CanvasRenderingContext2D, s: LaunchState, H: number, dp
   // A log scale, so the pad and orbit both have room
   const pos = (km: number) => Math.log10(1 + km) / Math.log10(201)
   const x = 28 * dpr
-  const top = H * 0.12
+  // On a phone the flight director's two lines take the top of the sky: the ladder starts below them
+  const top = W / dpr < 520 ? Math.max(H * 0.12, 128 * dpr) : H * 0.12
   const bot = H * 0.9
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'
   ctx.lineWidth = 2 * dpr
@@ -694,7 +696,10 @@ export function LaunchDayGame({
           </span>
         </div>
         <p className="mt-3 text-xs text-paper-faint">
-          Press <kbd className="rounded border border-rule bg-ink-1 px-1.5 py-0.5">space</kbd> or tap the big button. Chain
+          <span className="max-sm:hidden touch:hidden">
+            Press <kbd className="rounded border border-rule bg-ink-1 px-1.5 py-0.5">space</kbd> or tap the big button.
+          </span>
+          <span className="hidden max-sm:inline touch:inline">Tap the big button; keep a finger on it for a band.</span> Chain
           clean hits for a combo. Nothing you do can lose the CubeSat.
         </p>
         <button type="button" onClick={() => setPhase('flying')} className="fp-btn-primary mt-5 w-full justify-center py-3">
@@ -759,59 +764,10 @@ export function LaunchDayGame({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex select-none flex-col bg-[#04060b] text-paper" style={{ touchAction: 'none' }}>
-      <div
-        className="relative min-h-0 flex-1"
-        onPointerDown={(e) => {
-          e.preventDefault()
-          doPress()
-        }}
-        onPointerUp={doRelease}
-        onPointerLeave={doRelease}
-        onPointerCancel={doRelease}
-      >
-        <canvas ref={sky} className="block h-full w-full" />
-        <div className="pointer-events-none absolute right-3 top-3 text-right">
-          <div className="fp-data text-2xl font-bold tabular-nums text-paper drop-shadow">{hud.score.toLocaleString()}</div>
-          <div className="fp-label h-4 text-[0.65rem] text-kapton">{hud.combo > 1 ? `×${hud.combo} COMBO` : ''}</div>
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-[min(92%,40rem)] text-center">
-          <div className="fp-display text-2xl text-paper drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-3xl">{callout.a}</div>
-          <div className="mt-0.5 text-sm text-paper-dim drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">{callout.b}</div>
-        </div>
-        {pops.length > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 top-[34%] flex flex-col items-center gap-2 text-center">
-            {pops.map((pop) => (
-              <div
-                key={`pop-${pop.key}`}
-                className={`fp-display text-4xl tracking-widest drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)] ${GRADE_TEXT[pop.grade]}`}
-              >
-                {pop.big}
-                <div className="mt-1 fp-data text-base tracking-normal">{pop.small}</div>
-              </div>
-            ))}
-          </div>
-        )}
-        {fact && (
-          <div
-            key={`fact-${fact.key}`}
-            className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-[min(92%,38rem)] border border-rule border-l-[3px] border-l-ice bg-ink-1/95 px-3 py-2 text-xs leading-relaxed text-paper-dim"
-          >
-            <b className="text-ice">{fact.title}:</b> {fact.text}
-          </div>
-        )}
-      </div>
-
-      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 border-t-2 border-rule-strong bg-ink-1 px-3 pb-3 pt-2">
-        <div className="col-span-3 h-[70px] overflow-hidden rounded-lg border border-rule bg-[#070a12]">
-          <canvas ref={timeline} className="block h-full w-full" />
-        </div>
-        <div>
-          <div className="fp-label text-[0.6rem]">Altitude</div>
-          <div className="fp-data text-xl font-bold tabular-nums text-go sm:text-2xl">{fmtAlt(hud.alt)}</div>
-        </div>
-        <button
-          type="button"
+    <BodyPortal>
+      <div className="fixed inset-0 z-50 flex select-none flex-col bg-[#04060b] text-paper" style={{ touchAction: 'none' }}>
+        <div
+          className="relative min-h-0 flex-1"
           onPointerDown={(e) => {
             e.preventDefault()
             doPress()
@@ -819,46 +775,99 @@ export function LaunchDayGame({
           onPointerUp={doRelease}
           onPointerLeave={doRelease}
           onPointerCancel={doRelease}
-          disabled={!hud.live}
-          aria-label={hud.live ? `${hud.verb} now` : 'Nothing to do yet'}
-          className={`h-[72px] w-[min(16rem,40vw)] rounded-2xl border-[3px] fp-display text-lg tracking-widest transition-transform ${
-            !hud.live
-              ? 'border-rule bg-ink-2 text-paper-faint'
-              : hud.hold
-                ? `border-go bg-go/20 text-paper ${hud.holding ? 'scale-95' : ''}`
-                : 'border-kapton bg-kapton/20 text-paper active:scale-95'
-          }`}
         >
-          {hud.verb}
-        </button>
-        <div className="text-right">
-          <div className="fp-label text-[0.6rem]">Speed</div>
-          <div
-            className={`fp-data text-xl font-bold tabular-nums sm:text-2xl ${
-              hud.live && hud.verb === 'CUTOFF'
-                ? Math.abs(hud.vel - TARGET_V) < 60
-                  ? 'text-go'
-                  : hud.vel > TARGET_V
-                    ? 'text-nogo'
-                    : 'text-kapton'
-                : 'text-go'
+          <canvas ref={sky} className="block h-full w-full" />
+          <div className="pointer-events-none absolute right-3 top-3 text-right max-sm:flex max-sm:flex-row-reverse max-sm:items-baseline max-sm:gap-2">
+            <div className="fp-data text-2xl font-bold tabular-nums text-paper drop-shadow">{hud.score.toLocaleString()}</div>
+            <div className="fp-label h-4 text-[0.65rem] text-kapton">{hud.combo > 1 ? `×${hud.combo} COMBO` : ''}</div>
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-[min(92%,40rem)] text-center max-sm:top-12">
+            <div className="fp-display text-2xl text-paper drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] sm:text-3xl">{callout.a}</div>
+            <div className="mt-0.5 text-sm text-paper-dim drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">{callout.b}</div>
+          </div>
+          {pops.length > 0 && (
+            <div className="pointer-events-none absolute inset-x-0 top-[34%] flex flex-col items-center gap-2 text-center">
+              {pops.map((pop) => (
+                <div
+                  key={`pop-${pop.key}`}
+                  className={`fp-display text-4xl tracking-widest drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)] ${GRADE_TEXT[pop.grade]}`}
+                >
+                  {pop.big}
+                  <div className="mt-1 fp-data text-base tracking-normal">{pop.small}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          {fact && (
+            <div
+              key={`fact-${fact.key}`}
+              className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-[min(92%,38rem)] border border-rule border-l-[3px] border-l-ice bg-ink-1/95 px-3 py-2 text-xs leading-relaxed text-paper-dim"
+            >
+              <b className="text-ice">{fact.title}:</b> {fact.text}
+            </div>
+          )}
+        </div>
+
+        <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 border-t-2 border-rule-strong bg-ink-1 px-3 pb-3 pt-2 short:gap-y-1 short:pb-2 short:pt-1.5">
+          <div className="col-span-3 h-[70px] overflow-hidden short:h-14 rounded-lg border border-rule bg-[#070a12]">
+            <canvas ref={timeline} className="block h-full w-full" />
+          </div>
+          <div>
+            <div className="fp-label text-[0.6rem]">Altitude</div>
+            <div className="fp-data text-xl font-bold tabular-nums text-go sm:text-2xl">{fmtAlt(hud.alt)}</div>
+          </div>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault()
+              doPress()
+            }}
+            onPointerUp={doRelease}
+            onPointerLeave={doRelease}
+            onPointerCancel={doRelease}
+            disabled={!hud.live}
+            aria-label={hud.live ? `${hud.verb} now` : 'Nothing to do yet'}
+            className={`h-[72px] w-[min(16rem,40vw)] short:h-14 rounded-2xl border-[3px] fp-display text-lg tracking-widest transition-transform ${
+              !hud.live
+                ? 'border-rule bg-ink-2 text-paper-faint'
+                : hud.hold
+                  ? `border-go bg-go/20 text-paper ${hud.holding ? 'scale-95' : ''}`
+                  : 'border-kapton bg-kapton/20 text-paper active:scale-95'
             }`}
           >
-            {fmtVel(hud.vel)}
+            {hud.verb}
+          </button>
+          <div className="text-right">
+            <div className="fp-label text-[0.6rem]">Speed</div>
+            <div
+              className={`fp-data text-xl font-bold tabular-nums sm:text-2xl ${
+                hud.live && hud.verb === 'CUTOFF'
+                  ? Math.abs(hud.vel - TARGET_V) < 60
+                    ? 'text-go'
+                    : hud.vel > TARGET_V
+                      ? 'text-nogo'
+                      : 'text-kapton'
+                  : 'text-go'
+              }`}
+            >
+              {fmtVel(hud.vel)}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </BodyPortal>
   )
 }
 
 /** The briefing and the result slip share one card over the dark */
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-ink-0/95 p-5">
-      <div className="fp-sheet m-auto w-[min(100%,34rem)] p-6" data-tone="raised">
-        {children}
+    <BodyPortal>
+      <div className="fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-ink-0/95 p-5 max-sm:p-3 short:p-3">
+        <div className="fp-sheet m-auto w-[min(100%,34rem)] p-6 max-sm:p-4 short:w-[min(100%,40rem)] short:p-4" data-tone="raised">
+          {children}
+        </div>
       </div>
-    </div>
+    </BodyPortal>
   )
 }

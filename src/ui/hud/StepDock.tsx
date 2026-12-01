@@ -79,7 +79,7 @@ export function StepDock({ className = '' }: { className?: string }) {
               if (station.view) setRideView(station.view)
               goToStep(station.id, setDesignStep)
             }}
-            className={`group relative flex min-w-0 flex-1 items-center justify-center gap-2 border-r border-rule/60 px-2 py-2 last:border-r-0 transition-colors max-sm:min-h-10 max-sm:gap-1 max-sm:px-1 short:py-1.5 ${isCurrent ? 'max-sm:flex-[2.6_1_0%]' : ''} ${
+            className={`group relative flex min-w-0 flex-1 items-center justify-center gap-2 border-r border-rule/60 px-2 py-2 last:border-r-0 transition-colors max-sm:min-h-10 max-sm:gap-1 max-sm:px-1 short:py-1 short:min-h-0 ${isCurrent ? 'max-sm:flex-[2.6_1_0%]' : ''} ${
               isCurrent ? 'bg-kapton/15 text-paper' : 'text-paper-dim hover:bg-ink-2 hover:text-paper'
             }`}
           >

@@ -59,6 +59,11 @@
   overflow: hidden;
 }
 
+/* A finger: the toggle is at least 40 px tall */
+@media (hover: none) and (pointer: coarse) {
+  .fp-details-toggle { min-height: 2.5rem; padding-inline: 0.75rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fp-details-panel,
   .fp-details-panel[data-open="true"],

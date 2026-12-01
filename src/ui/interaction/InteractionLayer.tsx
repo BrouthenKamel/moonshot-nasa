@@ -48,17 +48,18 @@ function Letterbox() {
         style={{ height: bar, pointerEvents: 'auto' }}
         onClick={() => end(true)}
       >
-        <p aria-live="polite" className="fp-data max-w-2xl px-6 text-center text-sm tracking-wide text-paper">
+        <p aria-live="polite" className="fp-data max-w-2xl px-6 text-center text-sm tracking-wide text-paper max-sm:px-4 max-sm:text-xs short:px-4 short:text-xs">
           {caption}
         </p>
       </div>
       <button
         type="button"
         onClick={() => end(true)}
-        className="fp-btn-ghost absolute right-4 bottom-3 text-[11px] text-paper-dim"
+        // Phones: the lower bar holds the caption, so Skip moves to the upper bar, a finger tall
+        className="fp-btn-ghost absolute right-4 bottom-3 text-[11px] text-paper-dim max-sm:bottom-auto max-sm:right-2 max-sm:top-2 short:bottom-auto short:right-2 short:top-1 touch:min-h-10 touch:px-3"
         style={{ pointerEvents: 'auto' }}
       >
-        Skip ⏭ <span className="text-paper-faint">Esc</span>
+        Skip ⏭ <span className="text-paper-faint touch:hidden">Esc</span>
       </button>
     </div>
   )

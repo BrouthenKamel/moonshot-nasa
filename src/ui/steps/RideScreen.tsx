@@ -20,6 +20,7 @@ import {
   type TransferPlan,
 } from '../../viz/ride/transferPlan'
 import { Details } from '../kit'
+import { useLayout, type Layout } from './launch/useLayout'
 import { STEP_NAMES, nextLabel, stepTitle } from '../kit/stepNumbers'
 import { CAPTURE_LABEL } from '../../viz/numbers'
 import {
@@ -76,6 +77,12 @@ const TRANSFER_MARKS = [
   { at: positionOfDays(TRANSFER_MIN_DAYS), label: 'Direct, 4–5 days (needs a chemical engine)' },
   { at: positionOfDays(LOW_ENERGY_DAYS), label: 'Low-energy, 90+ days (CAPSTONE took about 4 months)' },
 ]
+/** On a phone the labels sit in a narrow strip over the scene: one short line each (the full words are the mark's title) */
+const TRANSFER_MARKS_SHORT = TRANSFER_MARKS.map((m, i) => ({
+  at: m.at,
+  label: i === 0 ? 'Direct,\u00a04–5\u00a0days' : 'Low-energy,\u00a090+\u00a0days',
+  title: m.label,
+}))
 
 /**
  * Arrow keys on the flight-time slider: a log scale moves less than a day per 1% below about 30 days, so there
@@ -95,11 +102,11 @@ const RIGHT_PX = PANEL_PX + SLIDER_PX + 40
 /* Transfer                                                            */
 /* ------------------------------------------------------------------ */
 
-function TransferDashboard({ plan, onBack }: { plan: TransferPlan; onBack: () => void }) {
+function TransferDashboard({ plan, onBack, fill = false }: { plan: TransferPlan; onBack: () => void; fill?: boolean }) {
   const fuelTone: Tone = plan.capture === null || plan.capture > plan.tank ? 'red' : plan.capture > plan.tank * 0.85 ? 'yellow' : 'green'
   const holdTone: Tone = plan.monthsHeld >= 12 ? 'green' : plan.monthsHeld >= 6 ? 'yellow' : 'red'
   return (
-    <PlanPanel>
+    <PlanPanel fill={fill}>
       <PlanHeadline kicker={`${STEP_NAMES.ride}: the transfer to the Moon`} value={plan.tripHeadline.value} unit={plan.tripHeadline.unit} line={KIND_LINE[plan.kind]} />
       {plan.ionEngine &&
         (plan.days < plan.minDays ? (
@@ -170,7 +177,7 @@ function useTransferControl() {
   return { pos: positionOfDays(designDays(design)), setDays }
 }
 
-function TransferView({ onBack, webgl, onSceneError }: { onBack: () => void; webgl: boolean; onSceneError: () => void }) {
+function TransferView({ onBack, webgl, onSceneError, layout }: { onBack: () => void; webgl: boolean; onSceneError: () => void; layout: Layout }) {
   const design = useGameStore((s) => s.design)
   const difficulty = useGameStore((s) => s.difficulty)
   const plan = transferPlan(design, difficulty)
@@ -183,25 +190,61 @@ function TransferView({ onBack, webgl, onSceneError }: { onBack: () => void; web
       valueText={`${plan.days} days`}
       topText={`${TRANSFER_MAX_DAYS} days`}
       bottomText={`${TRANSFER_MIN_DAYS} days`}
-      marks={TRANSFER_MARKS}
+      marks={layout === 'wide' ? TRANSFER_MARKS : TRANSFER_MARKS_SHORT}
       keyStep={daysKeyStep}
     />
   )
-  const dashboard = <TransferDashboard plan={plan} onBack={onBack} />
+  const dashboard = <TransferDashboard plan={plan} onBack={onBack} fill={layout !== 'wide'} />
   if (!webgl)
-    return (
+    return layout === 'wide' ? (
       <div className="flex justify-center gap-3">
         {slider}
         {dashboard}
       </div>
+    ) : (
+      <div className="flex w-full flex-col items-center gap-3">
+        <div className="flex h-72 w-full justify-center">{slider}</div>
+        {dashboard}
+      </div>
+    )
+  const scene = (rightPx: number) => (
+    <SceneBoundary onError={onSceneError}>
+      <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Plotting the way to the Moon…</div>}>
+        <TransferPlannerScene days={plan.days} rightPx={rightPx} />
+      </Suspense>
+    </SceneBoundary>
+  )
+  // A phone: the path on top with the slider on its right edge, the dashboard under it (portrait) or beside it (landscape)
+  const sliderBeside = (
+    <div className="pointer-events-none absolute inset-y-2 right-1 flex">{slider}</div>
+  )
+  if (layout === 'portrait')
+    return (
+      <div className="flex min-h-full w-full flex-col bg-black">
+        <div className="relative h-[42dvh] min-h-[250px] shrink-0 overflow-hidden">
+          {scene(SLIDER_PX + 12)}
+          {sliderBeside}
+        </div>
+        <div className="flex-1 p-3">
+          {dashboard}
+        </div>
+      </div>
+    )
+  if (layout === 'landscape')
+    return (
+      <div className="flex h-full w-full bg-black">
+        <div className="relative min-w-0 flex-1 overflow-hidden">
+          {scene(SLIDER_PX + 12)}
+          {sliderBeside}
+        </div>
+        <div className="w-[19.5rem] shrink-0 overflow-y-auto overscroll-contain border-l border-rule bg-ink-2 p-2">
+          {dashboard}
+        </div>
+      </div>
     )
   return (
     <div className="relative h-full min-h-[480px] w-full overflow-hidden bg-black">
-      <SceneBoundary onError={onSceneError}>
-        <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Plotting the way to the Moon…</div>}>
-          <TransferPlannerScene days={plan.days} rightPx={RIGHT_PX} />
-        </Suspense>
-      </SceneBoundary>
+      {scene(RIGHT_PX)}
       <div className="pointer-events-none absolute inset-y-4 right-4 flex gap-3">
         {slider}
         {dashboard}
@@ -254,10 +297,10 @@ function RideOption({ row }: { row: BoardRow }) {
   )
 }
 
-function RideList({ onNext }: { onNext: () => void }) {
+function RideList({ onNext, compact = false }: { onNext: () => void; compact?: boolean }) {
   const view = useRideView()
   return (
-    <div className="hud-panel pointer-events-auto flex w-[320px] flex-col gap-2 rounded-xl p-3">
+    <div className={`hud-panel pointer-events-auto flex flex-col gap-2 rounded-xl p-3 ${compact ? 'w-full' : 'w-[320px] max-w-full'}`}>
       <div className="fp-label text-[0.66rem] tracking-[0.16em] text-kapton">{stepTitle('ride')}</div>
       <div className="text-[0.76rem] text-paper-dim">Pick a launch that drops the craft on its way.</div>
       <div role="radiogroup" aria-label="Rideshare launch" className="flex flex-col gap-2">
@@ -265,24 +308,64 @@ function RideList({ onNext }: { onNext: () => void }) {
           <RideOption key={r.id} row={r} />
         ))}
       </div>
-      <div className="flex gap-2 pt-1">
-        <button type="button" onClick={onNext} className="tactical-btn-next flex-[2]">
-          Next: Transfer →
-        </button>
-      </div>
+      {/* On a phone the way on is the screen's own bar at the foot (RideNextBar) */}
+      {!compact && (
+        <div className="flex gap-2 pt-1">
+          <button type="button" onClick={onNext} className="tactical-btn-next flex-[2]">
+            Next: Transfer →
+          </button>
+        </div>
+      )}
     </div>
   )
 }
 
-function LaunchView({ onNext, webgl, onSceneError }: { onNext: () => void; webgl: boolean; onSceneError: () => void }) {
-  if (!webgl) return <RideList onNext={onNext} />
+/** The way on, fixed at the foot of a phone's screen */
+function RideNextBar({ onNext }: { onNext: () => void }) {
+  return (
+    <div className="sticky bottom-0 z-20 border-t border-rule bg-ink-1 px-3 py-2">
+      <button type="button" onClick={onNext} className="tactical-btn-next min-h-11 w-full justify-center">
+        Next: Transfer →
+      </button>
+    </div>
+  )
+}
+
+function LaunchView({ onNext, webgl, onSceneError, layout }: { onNext: () => void; webgl: boolean; onSceneError: () => void; layout: Layout }) {
+  if (!webgl) return <RideList onNext={onNext} compact={layout !== 'wide'} />
+  const scene = (
+    <SceneBoundary onError={onSceneError}>
+      <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Opening the launch site…</div>}>
+        <LaunchPad focus={null} clean />
+      </Suspense>
+    </SceneBoundary>
+  )
+  // A phone: the launch site on top (portrait) or on the left (landscape), the rides under or beside it
+  if (layout === 'portrait')
+    return (
+      <div className="flex min-h-full w-full flex-col bg-ink-0">
+        <div className="relative h-[38dvh] min-h-[220px] shrink-0 overflow-hidden border-b border-rule">{scene}</div>
+        <div className="flex-1 p-3">
+          <RideList onNext={onNext} compact />
+        </div>
+        <RideNextBar onNext={onNext} />
+      </div>
+    )
+  if (layout === 'landscape')
+    return (
+      <div className="flex h-full w-full bg-ink-0">
+        <div className="relative w-[40%] shrink-0 overflow-hidden border-r border-rule">{scene}</div>
+        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="flex-1 p-2">
+            <RideList onNext={onNext} compact />
+          </div>
+          <RideNextBar onNext={onNext} />
+        </div>
+      </div>
+    )
   return (
     <div className="relative h-full min-h-[480px] w-full overflow-hidden bg-ink-0">
-      <SceneBoundary onError={onSceneError}>
-        <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Opening the launch site…</div>}>
-          <LaunchPad focus={null} clean />
-        </Suspense>
-      </SceneBoundary>
+      {scene}
       <div className="pointer-events-none absolute inset-y-4 left-4 flex items-center">
         <RideList onNext={onNext} />
       </div>
@@ -294,22 +377,23 @@ export function RideScreen() {
   // Which view shows is the top bar's: its Ride and Transfer stages both open this step
   const view = useUiStore((s) => s.rideView)
   const setView = useUiStore((s) => s.setRideView)
+  const layout = useLayout()
   // The 3D views start only in a browser with WebGL; server rendering and tests take the plain path
   const [webgl, setWebgl] = useState(canUseWebGL)
 
   if (!webgl)
     return (
-      <div className="h-full overflow-auto p-4">
+      <div className="h-full overflow-auto p-4 max-md:p-3">
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-6">
-          <LaunchView onNext={() => setView('transfer')} webgl={false} onSceneError={() => setWebgl(false)} />
-          <TransferView onBack={() => setView('launch')} webgl={false} onSceneError={() => setWebgl(false)} />
+          <LaunchView onNext={() => setView('transfer')} webgl={false} onSceneError={() => setWebgl(false)} layout={layout} />
+          <TransferView onBack={() => setView('launch')} webgl={false} onSceneError={() => setWebgl(false)} layout={layout} />
         </div>
       </div>
     )
 
   return view === 'launch' ? (
-    <LaunchView onNext={() => setView('transfer')} webgl onSceneError={() => setWebgl(false)} />
+    <LaunchView onNext={() => setView('transfer')} webgl onSceneError={() => setWebgl(false)} layout={layout} />
   ) : (
-    <TransferView onBack={() => setView('launch')} webgl onSceneError={() => setWebgl(false)} />
+    <TransferView onBack={() => setView('launch')} webgl onSceneError={() => setWebgl(false)} layout={layout} />
   )
 }

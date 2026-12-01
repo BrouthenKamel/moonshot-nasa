@@ -4,6 +4,15 @@ import { setDragPointer, useDragStore, registerSlot, type DragPayload, type Drop
 /** Pixels the pointer must travel before a press becomes a drag (a shorter press stays a click) */
 const THRESHOLD = { mouse: 5, pen: 6, touch: 10 } as const
 
+/**
+ * A finger lifts a part by holding still on it for this long, then moving. Moving first is a
+ * scroll: on a phone the page and the trays scroll under the finger, so a quick swipe must not
+ * pick a card up. A tap (up before this) is still a click, which picks the card.
+ */
+const HOLD_MS = 320
+/** How far a finger may drift during the hold without that counting as a scroll */
+const HOLD_SLOP = 8
+
 let suppressNextClick = false
 if (typeof window !== 'undefined') {
   // A drag that ends over its own card must not also pick it with the click that follows
@@ -30,8 +39,14 @@ export function trackDrag(payload: DragPayload, e: { clientX: number; clientY: n
   if (el && 'hasPointerCapture' in el && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
   const x0 = e.clientX
   const y0 = e.clientY
-  const limit = THRESHOLD[e.pointerType as keyof typeof THRESHOLD] ?? 5
+  const finger = e.pointerType === 'touch'
+  // A finger on a card first holds, then lifts (see HOLD_MS); mouse and pen lift by moving
+  const hold = finger && !immediate
+  const limit = hold ? HOLD_SLOP : (THRESHOLD[e.pointerType as keyof typeof THRESHOLD] ?? 5)
   let dragging = false
+  let timer: number | undefined
+  let lastX = x0
+  let lastY = y0
   let domSlotId: string | null = null
   const syncDomSlot = (x: number, y: number) => {
     if (typeof document === 'undefined' || typeof document.elementFromPoint !== 'function') return
@@ -44,25 +59,45 @@ export function trackDrag(payload: DragPayload, e: { clientX: number; clientY: n
   }
   const start = (x: number, y: number) => {
     dragging = true
-    setDragPointer(x, y)
+    setDragPointer(x, y, finger)
     useDragStore.getState().begin(payload)
     syncDomSlot(x, y)
+  }
+  // While a finger carries a part the page must not scroll under it, and a long press must not
+  // open the browser's own menu (the card's picture would offer "save image")
+  const noScroll = (ev: TouchEvent) => {
+    if (dragging && ev.cancelable) ev.preventDefault()
+  }
+  const noMenu = (ev: Event) => ev.preventDefault()
+  const stop = () => {
+    window.clearTimeout(timer)
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('keydown', esc)
+    if (finger) {
+      window.removeEventListener('touchmove', noScroll)
+      window.removeEventListener('contextmenu', noMenu)
+    }
   }
   if (immediate) start(x0, y0)
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return
-    if (!dragging && Math.hypot(ev.clientX - x0, ev.clientY - y0) > limit) start(ev.clientX, ev.clientY)
+    lastX = ev.clientX
+    lastY = ev.clientY
+    if (!dragging && Math.hypot(ev.clientX - x0, ev.clientY - y0) > limit) {
+      // The finger moved before the hold was over: it is scrolling, so leave it to the browser
+      if (hold) return stop()
+      start(ev.clientX, ev.clientY)
+    }
     if (dragging) {
-      setDragPointer(ev.clientX, ev.clientY)
+      setDragPointer(ev.clientX, ev.clientY, finger)
       syncDomSlot(ev.clientX, ev.clientY)
     }
   }
   const done = (commit: boolean) => (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-    window.removeEventListener('pointercancel', cancel)
-    window.removeEventListener('keydown', esc)
+    stop()
     if (!dragging) return
     if (!immediate) {
       suppressNextClick = true
@@ -85,12 +120,31 @@ export function trackDrag(payload: DragPayload, e: { clientX: number; clientY: n
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', cancel)
   window.addEventListener('keydown', esc)
+  if (finger) {
+    // Added with the press, before the browser decides what the finger is doing
+    window.addEventListener('touchmove', noScroll, { passive: false })
+    window.addEventListener('contextmenu', noMenu)
+  }
+  if (hold) {
+    timer = window.setTimeout(() => {
+      start(lastX, lastY)
+      // A short buzz where the phone has one: the card is in the hand now
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(8)
+    }, HOLD_MS)
+  }
+}
+
+/** A phone or tablet: a finger is the main pointer and nothing hovers */
+function isTouchScreen(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 }
 
 /**
  * Make a DOM element (a tray card, a boarding pass, a coin) draggable. Spread the result onto the
  * element. A short press is still a click, so keyboard and click picking keep working.
- * `touch-action: pan-x` keeps a sideways swipe scrolling the tray while an upward drag lifts the part.
+ * With a mouse or pen, `touch-action: pan-x` keeps a sideways swipe scrolling the tray while an
+ * upward drag lifts the part. On a phone the page scrolls both ways under a finger, so the card
+ * leaves touch-action alone and a finger lifts it by holding first (see HOLD_MS in trackDrag).
  */
 export function useDragPart(payload: DragPayload | null, { disabled = false }: { disabled?: boolean } = {}) {
   const ref = useRef(payload)
@@ -102,7 +156,8 @@ export function useDragPart(payload: DragPayload | null, { disabled = false }: {
     },
     [disabled],
   )
-  return { onPointerDown, style: { touchAction: 'pan-x' as const }, 'data-draggable': payload ? 'true' : undefined }
+  const touchAction = isTouchScreen() ? ('manipulation' as const) : ('pan-x' as const)
+  return { onPointerDown, style: { touchAction }, 'data-draggable': payload ? 'true' : undefined }
 }
 
 /** A registered slot that always reads the latest props (the slot is registered once per id) */

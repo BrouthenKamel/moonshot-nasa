@@ -41,7 +41,7 @@ function ScoreBars({ parts, report }: { parts: typeof SCORE_PARTS; report: Repor
           <div key={p.key}>
             <div className="flex justify-between gap-2 text-[11px] text-paper-dim">
               <span>{p.label}</span>
-              <span className="fp-data text-paper">
+              <span className="fp-data shrink-0 whitespace-nowrap text-paper">
                 {v} / {p.max}
               </span>
             </div>
@@ -85,9 +85,10 @@ function ShareCode() {
     }
   }
   const load = () => setStatus(importDesignCode(paste.trim()) ? 'Design loaded: walk into a building to change it.' : 'That code is not a Moonshot design.')
-  const field = 'min-w-0 flex-1 border border-rule bg-ink-1 px-3 py-2 fp-data text-xs text-paper-dim placeholder:text-paper-faint'
+  // 16 px on phones: iOS zooms the whole page into a smaller field when it is focused
+  const field = 'min-w-0 flex-1 border border-rule bg-ink-1 px-3 py-2 fp-data text-xs text-paper-dim placeholder:text-paper-faint max-sm:text-base'
   return (
-    <Sheet className="p-5">
+    <Sheet className="p-5 max-sm:p-3">
       <div className="fp-display text-lg text-paper">Share and compare designs</div>
       <p className="mt-1 text-sm text-paper-dim">Send this code to another team: they paste it to fly your exact design and compare scores.</p>
       <div className="mt-3 flex gap-2">
@@ -234,35 +235,35 @@ export function ReportScreen() {
   const wonCount = won.filter((m) => m.earned).length
 
   return (
-    <div data-role="ground" className="mx-auto max-w-4xl space-y-6 pb-10">
+    <div data-role="ground" className="mx-auto max-w-4xl space-y-6 px-3 pt-3 pb-10 max-sm:space-y-4 sm:px-4 lg:px-0 lg:pt-0">
       {/* After-action title block */}
-      <div className="hud-step-header flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
-        <div className="fp-label text-[var(--role-accent)]">COMMS CENTER · LUNAR ICE MAPPER · AFTER-ACTION REPORT</div>
+      <div className="hud-step-header flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 max-sm:px-3 max-sm:py-2.5">
+        <div className="fp-label text-[var(--role-accent)] max-sm:text-[0.66rem]">COMMS CENTER · LUNAR ICE MAPPER · AFTER-ACTION REPORT</div>
         <Tag tone={tone.tag}>{tone.label}</Tag>
       </div>
 
       {/* Verdict & mission rating */}
-      <Sheet className="report-in p-6 sm:p-8">
-        <div className="flex flex-col items-center gap-8 sm:flex-row">
+      <Sheet className="report-in p-6 max-sm:p-4 sm:p-8 short:p-4">
+        <div className="flex flex-col items-center gap-8 max-sm:gap-5 sm:flex-row short:gap-5">
           <div className="patch-in shrink-0 -rotate-3">
             <img
               src={assetUrl('image.patch')}
               alt="Lunar Ice Mapper mission patch"
-              className={`h-40 w-40 rounded-full border-4 outline outline-2 outline-offset-4 sm:h-48 sm:w-48 ${tone.ring} ${report.outcome === 'failed' ? 'grayscale-[0.7]' : ''}`}
+              className={`h-40 w-40 rounded-full border-4 outline outline-2 outline-offset-4 max-sm:h-32 max-sm:w-32 sm:h-48 sm:w-48 short:h-32 short:w-32 ${tone.ring} ${report.outcome === 'failed' ? 'grayscale-[0.7]' : ''}`}
             />
           </div>
           <div className="flex-1 text-center sm:text-left">
             <div className="fp-label">Lunar Ice Mapper · mission report</div>
-            <div className="mt-4 mb-3">
-              <Stamp verdict={tone.stamp} size="lg" animate className="max-sm:!text-2xl">
+            <div className="mt-4 mb-3 max-sm:mt-3 max-sm:mb-2">
+              <Stamp verdict={tone.stamp} size="lg" animate className="max-sm:!px-3 max-sm:!text-2xl max-[380px]:!text-xl">
                 {tone.label}
               </Stamp>
             </div>
-            <div className="mt-6 text-paper-dim">{report.outcomeReason}</div>
-            <div className="mt-5 flex items-end justify-center gap-6 sm:justify-start">
+            <div className="mt-6 text-paper-dim max-sm:mt-4 max-sm:text-sm">{report.outcomeReason}</div>
+            <div className="mt-5 flex items-end justify-center gap-6 max-sm:gap-4 sm:justify-start">
               <div className="border-l-2 border-kapton pl-3">
                 <div className="fp-label text-[10px]">Mission rating</div>
-                <Flap value={`${report.score.total} / 1000`} className="text-4xl font-semibold text-paper sm:text-5xl" />
+                <Flap value={`${report.score.total} / 1000`} className="text-4xl font-semibold text-paper max-sm:text-3xl sm:text-5xl" />
                 <div className="mt-1 fp-data text-xs text-paper-faint">
                   {report.requirementsMet} of {report.requirementsTotal} requirements met
                   {best > 0 && runHistory.length > 1 ? ` · best so far ${best}` : ''}
@@ -270,7 +271,7 @@ export function ReportScreen() {
               </div>
               <div className="text-center">
                 <div className="fp-label text-[10px]">Grade</div>
-                <Stamp verdict={tone.stamp} size="md" animate className="mt-1 text-4xl [animation-delay:400ms]">
+                <Stamp verdict={tone.stamp} size="md" animate className="mt-1 text-4xl max-sm:text-3xl [animation-delay:400ms]">
                   {grade}
                 </Stamp>
               </div>
@@ -279,7 +280,7 @@ export function ReportScreen() {
         </div>
 
         {/* Medals: only the count here; the chips are under Details */}
-        <div className="mt-7 flex items-baseline justify-between gap-2 border-t border-rule pt-4">
+        <div className="mt-7 flex items-baseline justify-between gap-2 border-t border-rule pt-4 max-sm:mt-5">
           <div className="fp-label">Medals</div>
           <div className="fp-data text-xs text-paper-faint">
             {wonCount} of {won.length}
@@ -290,13 +291,13 @@ export function ReportScreen() {
         )}
 
         {/* Where the points came from */}
-        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-rule pt-4">
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-rule pt-4 max-sm:mt-4 max-sm:gap-x-4">
           <ScoreBars parts={SCORE_PARTS.filter((p) => p.main || (report.score[p.key] ?? 0) < p.max)} report={report} />
         </div>
         {(report.scoreNotes ?? []).length > 0 && (
-          <div className="mt-5 border-l-2 border-caution bg-ink-1 p-3.5 text-sm">
+          <div className="mt-5 border-l-2 border-caution bg-ink-1 p-3.5 text-sm max-sm:p-3 max-sm:text-[13px]">
             <div className="fp-label text-paper">What cost you points</div>
-            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-paper-dim">
+            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-paper-dim max-sm:pl-4">
               {(report.scoreNotes ?? []).map((note) => (
                 <li key={note}>{note}</li>
               ))}
@@ -312,7 +313,8 @@ export function ReportScreen() {
 
       <FixItPanel report={report} />
 
-      <div className="flex flex-wrap gap-3">
+      {/* Phones: two columns, the relaunch on a row of its own, the details toggle across the foot */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
         {currentReport && <RelaunchButton report={currentReport} />}
         {currentReport && simState && simState.turnLogs.length > 0 && (
           <button type="button" onClick={() => openReplay()} className="fp-btn-secondary flex-1 justify-center py-3">
@@ -322,12 +324,12 @@ export function ReportScreen() {
         <button type="button" onClick={toLadder} className="fp-btn-secondary flex-1 justify-center py-3">
           New Mission
         </button>
-        <DetailsToggle id="report" />
+        <DetailsToggle id="report" className="max-sm:col-span-2 max-sm:justify-center" />
       </div>
 
       <DetailsPanel id="report">
         <div className="space-y-6">
-          <Sheet className="p-5">
+          <Sheet className="p-5 max-sm:p-3">
           <div>
             <div className="fp-label">Medals</div>
           <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -363,7 +365,7 @@ export function ReportScreen() {
             new Set((req.causes ?? []).map((c) => classifyCause(c)?.step).filter((s): s is NonNullable<typeof s> => !!s)),
           )
           return (
-            <Sheet key={req.id} className={`border-l-2 p-4 ${req.met ? 'border-l-go' : 'border-l-nogo'}`}>
+            <Sheet key={req.id} className={`border-l-2 p-4 max-sm:p-3 ${req.met ? 'border-l-go' : 'border-l-nogo'}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                   <span className="fp-data text-[11px] text-paper-faint">{`1.${n + 1}`}</span>
@@ -378,7 +380,7 @@ export function ReportScreen() {
                   <Tag tone={req.met ? 'go' : 'nogo'}>{req.met ? 'Passed' : 'Missed'}</Tag>
                   {!req.met &&
                     missedSteps.map((step) => (
-                      <button key={step} type="button" onClick={() => reviseAt(step)} className="fp-btn-secondary !px-2.5 !py-1 !text-[11px]">
+                      <button key={step} type="button" onClick={() => reviseAt(step)} className="fp-btn-secondary !px-2.5 !py-1 !text-[11px] touch:!min-h-10">
                         {`Adjust ${STEP_NAMES[step]} · ${buildingName(buildingForStep(step))}`}
                       </button>
                     ))}
@@ -421,7 +423,7 @@ export function ReportScreen() {
       </div>
 
       {/* Real NASA lunar CubeSats, side by side with yours */}
-      <Sheet as="section" aria-labelledby="nasa-compare-title" className="p-5">
+      <Sheet as="section" aria-labelledby="nasa-compare-title" className="p-5 max-sm:p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <div className="fp-label">Historical Flight Reference</div>
@@ -481,31 +483,31 @@ export function ReportScreen() {
       <ShareCode />
 
       {runHistory.length > 1 && (
-        <Sheet className="p-5">
+        <Sheet className="p-5 max-sm:p-3">
           <div className="fp-display text-lg text-paper">Run History</div>
           <div className="mt-3 space-y-2">
             {runHistory.slice(0, 6).map((entry) => {
               const t = TONE[entry.report.outcome]
               return (
-                <div key={entry.id} className="flex items-center gap-3">
+                <div key={entry.id} className="flex items-center gap-3 max-sm:gap-1">
                   <button
                     type="button"
                     onClick={() => loadDesignFromHistory(entry.id)}
-                    className="flex flex-1 items-center gap-3 border-b border-rule p-2 text-left text-sm hover:bg-ink-3"
+                    className="flex min-w-0 flex-1 items-center gap-3 border-b border-rule p-2 text-left text-sm hover:bg-ink-3 max-sm:gap-2 touch:min-h-11"
                     title="Load this design"
                   >
                     <span className={`w-8 fp-display ${t.text}`}>{gradeFor(entry.report.score.total)}</span>
-                    <span className="flex-1">
+                    <span className="min-w-0 flex-1">
                       <span className={t.text}>{t.label}</span>
                       <span className="fp-data text-paper-faint"> · score {entry.report.score.total}</span>
                     </span>
-                    <span className="relative h-2 w-28 overflow-hidden border border-rule bg-ink-0">
+                    <span className="relative h-2 w-28 shrink-0 overflow-hidden border border-rule bg-ink-0 max-sm:w-12">
                       <span className="block h-full bg-kapton" style={{ width: `${entry.report.score.total / 10}%` }} />
                       <span className="hud-bar-segments pointer-events-none absolute inset-0" />
                     </span>
                   </button>
                   {entry.run && (
-                    <button type="button" onClick={() => openReplay(entry.id)} className="fp-btn-ghost">
+                    <button type="button" onClick={() => openReplay(entry.id)} className="fp-btn-ghost touch:min-h-11">
                       Replay
                     </button>
                   )}

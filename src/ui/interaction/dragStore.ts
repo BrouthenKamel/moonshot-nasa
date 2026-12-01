@@ -140,9 +140,11 @@ export const useDragStore = create<DragState>()((set, get) => ({
 }))
 
 /** Live pointer position while dragging: kept out of React state so the ghost moves without re-renders */
-export const dragPointer = { x: 0, y: 0, listeners: new Set<() => void>() }
-export function setDragPointer(x: number, y: number) {
+export const dragPointer = { x: 0, y: 0, finger: false, listeners: new Set<() => void>() }
+/** `finger`: the part is carried by a finger, so the ghost tag rides above it (the finger hides what is under it) */
+export function setDragPointer(x: number, y: number, finger = false) {
   dragPointer.x = x
   dragPointer.y = y
+  dragPointer.finger = finger
   dragPointer.listeners.forEach((l) => l())
 }

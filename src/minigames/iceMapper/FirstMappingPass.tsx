@@ -6,6 +6,7 @@ import { firstPassCoverage, firstPassLine, passMix, type FirstPass } from '../..
 import type { SimState } from '../../sim/types'
 import { useGameStore } from '../../state/gameStore'
 import { STEP_NAMES } from '../../viz/missionMap'
+import { BodyPortal } from '../../ui/flight/BodyPortal'
 import { IceMapperGame, type PassOutcome } from './IceMapperGame'
 import { autoplay, setupFromDesign, summarize } from './logic'
 import { passDue, useIcePassStore } from './passStore'
@@ -37,7 +38,7 @@ export function FirstMappingPass({ sim }: { sim: SimState }) {
   const f = sim.flight
 
   if (stage === 'arrival') {
-    return (
+    const arrival = (
       <div role="dialog" aria-modal="true" aria-label="Arrived in lunar orbit" className="fixed inset-0 z-50 flex items-center justify-center bg-ink-0/70 p-4">
         <div className="fp-sheet w-full max-w-md p-5" data-tone="raised">
           <p className="fp-data text-sm text-paper">
@@ -45,12 +46,13 @@ export function FirstMappingPass({ sim }: { sim: SimState }) {
             {/* An event moved the arrival: say what the plan was, so the date does not look like a mistake */}
             {budgets.arrivalTurn !== null && budgets.arrivalTurn !== (f.captureTurn ?? sim.currentTurn) && ` (planned: month ${budgets.arrivalTurn})`}, {Math.max(0, Math.round(f.dvLeft))} m/s left.
           </p>
-          <button type="button" autoFocus onClick={() => setStage('pass')} className="fp-btn-primary mt-4 w-full justify-center py-2">
+          <button type="button" autoFocus onClick={() => setStage('pass')} className="fp-btn-primary mt-4 w-full justify-center py-2 max-sm:min-h-11 touch:min-h-11">
             Begin first mapping pass
           </button>
         </div>
       </div>
     )
+    return <BodyPortal>{arrival}</BodyPortal>
   }
 
   const toFirstPass = (o: PassOutcome): FirstPass =>

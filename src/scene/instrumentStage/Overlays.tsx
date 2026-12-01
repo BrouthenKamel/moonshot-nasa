@@ -8,12 +8,12 @@ const panel = 'border border-rule bg-ink-1/90'
 const TAU = Math.PI * 2
 
 /** Coverage dial: the arc is ice (cyan) once the forecast meets the target, caution below it */
-function Ring({ value, ok }: { value: number; ok: boolean }) {
+function Ring({ value, ok, className = 'h-16 w-16' }: { value: number; ok: boolean; className?: string }) {
   const r = 30
   const c = TAU * r
   const tone = ok ? 'var(--color-ice)' : 'var(--color-caution)'
   return (
-    <svg viewBox="0 0 80 80" className="h-16 w-16 shrink-0" aria-hidden>
+    <svg viewBox="0 0 80 80" className={`shrink-0 ${className}`} aria-hidden>
       <circle cx="40" cy="40" r={r} fill="none" stroke="var(--color-rule)" strokeWidth="6" />
       <circle
         cx="40"
@@ -79,6 +79,21 @@ export function ForecastPanel({ forecast, altitudeKm, inline = false }: { foreca
   )
 }
 
+/** On a phone: the forecast in one glance over the picture (the full panel sits in the column below it) */
+export function ForecastChip({ forecast }: { forecast: StageForecast }) {
+  return (
+    <div className={`hud-fade pointer-events-none absolute left-2 top-2 flex items-center gap-2 py-1 pl-1 pr-3 ${panel}`}>
+      <Ring value={forecast.coverage} ok={forecast.meetsTarget} className="h-11 w-11" />
+      <div className="leading-tight">
+        <div className="fp-label text-[0.56rem] text-paper-faint">Ice coverage forecast</div>
+        <div className={`text-[0.78rem] font-semibold ${forecast.meetsTarget ? 'text-ice' : 'text-caution'}`}>
+          {forecast.meetsTarget ? 'Maps enough of the ice' : 'Not enough ice mapped'}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function PassChip({ overShadow }: { overShadow: boolean }) {
   return (
     <Tag tone={overShadow ? 'ice' : 'neutral'} className="bg-ink-1/90">
@@ -93,11 +108,14 @@ function countsAsText(v: InstrumentView): string {
   return 'pictures only: adds no ice coverage'
 }
 
-/** `top` puts them in the top-right corner, for a stage with the instrument picks along its foot */
-export function ReadOuts({ views, overShadow, top = false }: { views: InstrumentView[]; overShadow: boolean; top?: boolean }) {
+/**
+ * `top` puts them in the top-right corner, for a stage with the instrument picks along its foot.
+ * `inline` lays them in the page's own column (a phone), a full-width list without the pass chip.
+ */
+export function ReadOuts({ views, overShadow, top = false, inline = false }: { views: InstrumentView[]; overShadow: boolean; top?: boolean; inline?: boolean }) {
   return (
-    <div className={`hud-fade pointer-events-none absolute right-3 flex w-80 flex-col items-end gap-1.5 ${top ? 'top-3' : 'bottom-3'}`}>
-      <PassChip overShadow={overShadow} />
+    <div className={inline ? 'flex w-full flex-col gap-1.5' : `hud-fade pointer-events-none absolute right-3 flex w-80 flex-col items-end gap-1.5 ${top ? 'top-3' : 'bottom-3'}`}>
+      {!inline && <PassChip overShadow={overShadow} />}
       {views.length === 0 && <div className={`w-full px-3 py-2 text-sm text-paper-dim ${panel}`}>The instrument bay is empty. Pick one or two.</div>}
       {views.map((v) => {
         const text = activityText(v, overShadow)

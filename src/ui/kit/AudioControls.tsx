@@ -30,14 +30,15 @@ export function AudioControls({ onStartOver }: { tone?: 'dark' | 'navy'; onStart
 
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent) => {
+    // pointerdown, not mousedown: a finger that starts a scroll makes no mouse events
+    const close = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
     }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
+    window.addEventListener('pointerdown', close)
+    return () => window.removeEventListener('pointerdown', close)
   }, [open])
 
-  const btn = 'flex h-8 w-8 items-center justify-center border border-rule text-paper-dim transition-colors hover:border-rule-strong hover:bg-ink-3 hover:text-paper'
+  const btn = 'flex h-8 w-8 max-sm:h-10 max-sm:w-10 touch:h-10 touch:w-10 items-center justify-center border border-rule text-paper-dim transition-colors hover:border-rule-strong hover:bg-ink-3 hover:text-paper'
   return (
     <div ref={box} className="relative flex items-center gap-1">
       <button

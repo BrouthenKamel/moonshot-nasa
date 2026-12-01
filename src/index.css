@@ -573,3 +573,11 @@ body { margin: 0; font-family: var(--font-sans); background: var(--color-ink-1);
   .tactical-btn-next,
   .fp-btn-primary { padding: 0.55rem 0.9rem; font-size: 0.8rem; }
 }
+
+/* Mobile pass, report/narrator/kit slice: a finger needs a bigger slider thumb than a mouse does
+   (the range inputs in the sound sheet, the replay and the comms step share this class) */
+@media (pointer: coarse) {
+  .tactical-range { height: 6px; }
+  .tactical-range::-webkit-slider-thumb { width: 20px; height: 30px; }
+  .tactical-range::-moz-range-thumb { width: 18px; height: 28px; }
+}

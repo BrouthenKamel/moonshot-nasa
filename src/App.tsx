@@ -34,9 +34,9 @@ const PHASE_TEXT: Record<string, string> = {
 
 function SimStat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone: string }) {
   return (
-    <Sheet tone="raised" className="p-4">
+    <Sheet tone="raised" className="p-4 max-sm:p-3">
       <div className="fp-label">{label}</div>
-      <Flap value={value} className={`mt-1 block text-2xl font-semibold ${tone}`} />
+      <Flap value={value} className={`mt-1 block text-2xl font-semibold max-sm:text-xl ${tone}`} />
       {sub && <div className="mt-1 fp-data text-xs text-paper-faint">{sub}</div>}
     </Sheet>
   )
@@ -54,8 +54,8 @@ function SimulationPlaceholder() {
   const lastNotes = simState.turnLogs[simState.turnLogs.length - 1]?.notes ?? []
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="hud-step-header p-6">
+    <div className="mx-auto max-w-3xl space-y-6 px-3 pt-3 pb-6 max-sm:space-y-4 sm:px-4 lg:p-0">
+      <div className="hud-step-header p-6 max-sm:p-4">
         <div className="fp-label text-[var(--role-accent)]">Flight operations · Lunar Ice Mapper · Live telemetry</div>
         <h1 className="mt-1 fp-display text-2xl text-paper">Mission Simulation</h1>
         <p className="mt-2 fp-data text-sm text-paper-dim">
@@ -67,7 +67,7 @@ function SimulationPlaceholder() {
         {lastNotes.length > 0 && <p className="mt-1.5 text-sm text-paper-dim">{lastNotes.join(' ')}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 max-sm:gap-2 sm:grid-cols-3">
         <SimStat
           label="Ice mapped (data home)"
           value={`${simState.coveragePercent.toFixed(1)}%`}
@@ -148,14 +148,15 @@ function ReplayScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div className="hud-step-header flex items-center justify-between gap-4 p-4">
-        <div>
-          <div className="fp-label text-kapton">Flight archive · Lunar Ice Mapper · Replay</div>
+    <div className="mx-auto max-w-5xl space-y-4 px-3 pt-3 pb-6 sm:px-4 lg:p-0">
+      <div className="hud-step-header flex items-center justify-between gap-4 p-4 max-sm:gap-3 max-sm:p-3">
+        <div className="min-w-0">
+          <div className="fp-label text-kapton max-sm:text-[0.66rem]">Flight archive · Lunar Ice Mapper · Replay</div>
           <h1 className="mt-0.5 fp-display text-xl text-paper">Mission Replay</h1>
         </div>
-        <button type="button" onClick={() => showReport()} className="fp-btn-secondary">
-          Back to report
+        <button type="button" onClick={() => showReport()} className="fp-btn-secondary shrink-0 whitespace-nowrap touch:min-h-10">
+          <span className="max-sm:hidden">Back to report</span>
+          <span className="sm:hidden">← Report</span>
         </button>
       </div>
       {content}

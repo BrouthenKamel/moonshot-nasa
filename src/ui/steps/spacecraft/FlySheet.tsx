@@ -34,11 +34,14 @@ export function FlySheet({
   preview,
   onReset,
   className = '',
+  columns,
 }: {
   view: BayView
   preview?: BayView | null
   onReset?: () => void
   className?: string
+  /** A phone: the six needles in this many columns (a phone on its side has room for three) */
+  columns?: 2 | 3
 }) {
   const v = flyVerdict(view)
   const ghost = (r: BoardRow) => {
@@ -58,7 +61,7 @@ export function FlySheet({
           <button
             type="button"
             onClick={onReset}
-            className="whitespace-nowrap text-[11px] text-paper-dim underline decoration-rule underline-offset-2 hover:text-kapton"
+            className={`whitespace-nowrap text-[11px] text-paper-dim underline decoration-rule underline-offset-2 hover:text-kapton ${columns ? 'min-h-8' : ''}`}
             data-testid="reset-starter"
           >
             Reset to starter
@@ -70,7 +73,7 @@ export function FlySheet({
           {v.cause}
         </p>
       )}
-      <ul className="mt-2.5 space-y-2.5">
+      <ul className={columns === 3 ? 'mt-2.5 grid grid-cols-3 gap-x-4 gap-y-2.5' : columns === 2 ? 'mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2.5' : 'mt-2.5 space-y-2.5'}>
         {view.rows.map((r) => (
           <li key={r.key} title={r.reason || r.title}>
             <MarginTick label={LABEL[r.key]} value={r.value} limit={r.limit} unit={UNIT[r.key]} status={r.tone} preview={ghost(r)} />

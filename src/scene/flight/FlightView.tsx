@@ -535,6 +535,9 @@ export function FlightView({ design, shot, className = '', timeline }: FlightVie
   const flightCam = useUiStore((s) => s.flightCam)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ id: number; x: number; y: number } | null>(null)
+  // Two fingers on a touch screen pinch to zoom: the fingers' distance last seen (null when fewer than two are down)
+  const fingers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<number | null>(null)
   const camOffset = useRef<CamOffset>({ yaw: 0, pitch: 0, zoom: 1, dragging: false })
 
   const sunGroup = useRef<THREE.Group>(null)
@@ -564,6 +567,16 @@ export function FlightView({ design, shot, className = '', timeline }: FlightVie
   }, [])
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (fingers.current.size === 2) {
+        const [a, b] = [...fingers.current.values()]
+        pinch.current = Math.hypot(a.x - b.x, a.y - b.y)
+        dragRef.current = null
+        camOffset.current.dragging = false
+        return
+      }
+    }
     if (e.button !== 0) return
     dragRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
     camOffset.current.dragging = true
@@ -571,6 +584,19 @@ export function FlightView({ design, shot, className = '', timeline }: FlightVie
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (fingers.current.has(e.pointerId)) {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (fingers.current.size >= 2 && pinch.current !== null) {
+        const [a, b] = [...fingers.current.values()]
+        const dist = Math.hypot(a.x - b.x, a.y - b.y)
+        if (dist > 0 && pinch.current > 0) {
+          // Fingers apart zoom in (the wheel's zoom factor is the distance, so apart is smaller)
+          camOffset.current.zoom = THREE.MathUtils.clamp(camOffset.current.zoom * (pinch.current / dist), 0.45, 2.4)
+        }
+        pinch.current = dist
+        return
+      }
+    }
     const d = dragRef.current
     if (!d || d.id !== e.pointerId) return
     const dx = e.clientX - d.x
@@ -582,6 +608,8 @@ export function FlightView({ design, shot, className = '', timeline }: FlightVie
   }
 
   const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    fingers.current.delete(e.pointerId)
+    if (fingers.current.size < 2) pinch.current = null
     if (dragRef.current?.id !== e.pointerId) return
     dragRef.current = null
     camOffset.current.dragging = false
