@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Phones and small windows (mobile pass, Dec 2026):
+   touch:  a finger, no hover (hide keyboard hints, show tap hints)
+   short:  a phone on its side (little height) */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
+@custom-variant short (@media (max-height: 520px) and (orientation: landscape));
+
 @theme {
   /* FLIGHT PLAN type: Archivo (variable width) for words, IBM Plex Mono for data */
   --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
@@ -103,6 +109,10 @@
 }
 
 html, body, #root { height: 100%; }
+/* Phones: no rubber-band scroll of the whole game, no grey tap flash, no double-tap zoom on buttons */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+button, [role="button"], a, input, label { touch-action: manipulation; }
 
 /*
  * Projector contrast (Jakob, 14 Nov): on the dark step screens the grey captions that
@@ -555,3 +565,11 @@ body { margin: 0; font-family: var(--font-sans); background: var(--color-ink-1);
 .campaign-window { animation: campaign-blink 2.6s ease-in-out infinite; }
 @keyframes campaign-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .campaign-float, .campaign-window { animation: none; } }
+
+/* Phones: tighter buttons so a row of them fits a 360-430 px wide screen */
+@media (max-width: 639px) {
+  .tactical-btn-back,
+  .fp-btn-secondary { padding: 0.45rem 0.7rem; font-size: 0.72rem; letter-spacing: 0.06em; }
+  .tactical-btn-next,
+  .fp-btn-primary { padding: 0.55rem 0.9rem; font-size: 0.8rem; }
+}

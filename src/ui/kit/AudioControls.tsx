@@ -59,7 +59,7 @@ export function AudioControls({ onStartOver }: { tone?: 'dark' | 'navy'; onStart
         <Glyph d={ICON.settings} />
       </button>
       {open && (
-        <div className="fp-sheet absolute right-0 top-10 z-50 w-64 p-4 text-sm text-paper" data-tone="raised">
+        <div className="fp-sheet absolute right-0 top-10 z-50 w-[min(16rem,calc(100vw-1.5rem))] p-4 text-sm text-paper" data-tone="raised">
           <div className="fp-label mb-3 border-b border-rule pb-1.5">Audio &amp; Telemetry</div>
           {(['music', 'sfx', 'voice'] as const).map((g) => (
             <label key={g} className="mb-2.5 flex items-center justify-between gap-3">

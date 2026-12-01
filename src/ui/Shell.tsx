@@ -41,7 +41,7 @@ export function Shell({ children }: ShellProps) {
   }, [designStep, screen, setPreviewPatch])
 
   return (
-    <div data-role={role} className="dark-steps relative flex h-screen flex-col bg-ink-0 text-paper overflow-hidden select-none">
+    <div data-role={role} className="dark-steps relative flex h-dvh flex-col bg-ink-0 text-paper overflow-hidden select-none">
       <Header />
 
       <div className="relative flex flex-1 overflow-hidden">

@@ -195,7 +195,7 @@ function MainApp() {
     // The opening curtain covers the base once per session (only where the 3D picture can be drawn)
     if (!openingDone && canUseWebGL()) return <Opening onBegin={() => audio.play('sfx.reveal')} />
     return (
-      <main className="h-screen text-slate-100">
+      <main className="h-dvh text-slate-100">
         {/* No mentor over the base: the mission panel says what comes next */}
         <BaseScreen />
         <Captions />

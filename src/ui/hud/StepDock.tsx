@@ -50,7 +50,7 @@ export function StepDock({ className = '' }: { className?: string }) {
   )
 
   return (
-    <nav aria-label="Mission design stages" className={`flex w-full items-stretch bg-ink-0/60 select-none ${className}`}>
+    <nav aria-label="Mission design stages" className={`flex w-full items-stretch bg-ink-0/60 select-none max-sm:overflow-x-auto max-sm:[scrollbar-width:none] ${className}`}>
       {STATIONS.map((station) => {
         const isCurrent = station.id === (designStep === 'rocket' ? 'spacecraft' : designStep) && (!station.view || station.view === rideView)
         // The Launch tab answers for the whole launch: red whenever anything blocks it, not only its own checks (QC, 16 Nov)
@@ -79,12 +79,12 @@ export function StepDock({ className = '' }: { className?: string }) {
               if (station.view) setRideView(station.view)
               goToStep(station.id, setDesignStep)
             }}
-            className={`group relative flex min-w-0 flex-1 items-center justify-center gap-2 border-r border-rule/60 px-2 py-2 last:border-r-0 transition-colors ${
+            className={`group relative flex min-w-0 flex-1 items-center justify-center gap-2 border-r border-rule/60 px-2 py-2 last:border-r-0 transition-colors max-sm:min-h-10 max-sm:gap-1 max-sm:px-1 short:py-1.5 ${isCurrent ? 'max-sm:flex-[2.6_1_0%]' : ''} ${
               isCurrent ? 'bg-kapton/15 text-paper' : 'text-paper-dim hover:bg-ink-2 hover:text-paper'
             }`}
           >
             <span className={`fp-data text-[0.7rem] ${isCurrent ? 'text-kapton' : 'text-paper-faint'}`}>{station.num}</span>
-            <span className={`truncate text-[0.8rem] font-semibold tracking-wide ${isCurrent ? 'text-kapton' : ''}`}>{station.label}</span>
+            <span className={`truncate text-[0.8rem] font-semibold tracking-wide ${isCurrent ? 'text-kapton' : 'max-sm:hidden'}`}>{station.label}</span>
             <span className={`h-2 w-2 shrink-0 rounded-full ${status.dot}`} aria-hidden />
             <span className="sr-only">{status.word}</span>
             {/* The stage's status along its foot; the current stage has a bright top edge too */}
