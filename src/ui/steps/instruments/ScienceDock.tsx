@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { usePhone } from '../../kit/useMedia'
 import { instruments, type InstrumentPart } from '../../../data/parts'
 import { audio } from '../../../assets/audio'
 import { assetUrl } from '../../../assets/url'
@@ -33,6 +34,7 @@ function Tile({
   focusAt,
   onToggle,
   onHover,
+  phone = false,
 }: {
   inst: InstrumentPart
   on: boolean
@@ -42,6 +44,8 @@ function Tile({
   focusAt: (index: number) => void
   onToggle: (id: string) => void
   onHover: (id: string | null) => void
+  /** A row tile (picture beside the words) that fills its grid cell, for a phone's two-by-two tray */
+  phone?: boolean
 }) {
   const view = instrumentCardView(inst, on, instrumentLock(inst.id, day))
   const portrait = choiceArt(inst.id)?.portrait
@@ -59,8 +63,9 @@ function Tile({
         disabled={view.blocked}
         title={view.reason ?? undefined}
         data-choice-id={inst.id}
-        onPointerEnter={() => {
-          if (!view.blocked) audio.play('sfx.hover')
+        onPointerEnter={(e) => {
+          // A finger "enters" on every tap and the pick makes its own sound: no hover tick on touch
+          if (!view.blocked && e.pointerType !== 'touch') audio.play('sfx.hover')
           onHover(inst.id)
         }}
         onFocus={() => onHover(inst.id)}
@@ -74,22 +79,24 @@ function Tile({
           playToggle(inst.id, on)
           onToggle(inst.id)
         }}
-        className={`relative flex w-32 flex-col overflow-hidden rounded-lg border text-left transition-colors disabled:opacity-40 ${hinted ? 'animate-pulse ring-2 ring-kapton ' : ''}${
+        className={`relative flex overflow-hidden rounded-lg border text-left transition-colors disabled:opacity-40 ${phone ? 'min-h-[4.75rem] w-full flex-row' : 'w-32 flex-col'} ${hinted ? 'animate-pulse ring-2 ring-kapton ' : ''}${
           on ? 'border-kapton bg-ink-2 shadow-[0_0_0_1px_var(--color-kapton)]' : 'border-rule bg-ink-1/80 hover:border-rule-strong hover:bg-ink-2'
         }`}
       >
-        <div className="relative h-20 w-full bg-ink-1">
+        <div className={`relative bg-ink-1 ${phone ? 'w-[4.5rem] shrink-0' : 'h-20 w-full'}`}>
           {portrait && <img src={assetUrl(portrait)} alt="" draggable={false} className="h-full w-full object-contain p-1.5" />}
-          {on && <span className="absolute right-1.5 top-1.5 rounded-sm bg-kapton px-1 py-px fp-label text-[0.56rem] font-bold text-ink-0">Aboard</span>}
+          {on && <span className={`absolute rounded-sm bg-kapton px-1 py-px fp-label text-[0.56rem] font-bold text-ink-0 ${phone ? 'left-1 top-1' : 'right-1.5 top-1.5'}`}>Aboard</span>}
         </div>
-        <div className="px-2 pb-2 pt-1">
-          <div className="min-h-[2.1em] text-[0.8rem] font-semibold leading-tight text-paper">{instrumentShortName(inst)}</div>
-          <div className={`min-h-[2.4em] text-[0.64rem] leading-tight ${inst.seesShadow ? 'text-ice' : 'text-paper-faint'}`}>
+        <div className={phone ? 'min-w-0 flex-1 px-2 pb-2 pt-1.5' : 'px-2 pb-2 pt-1'}>
+          <div className={`text-[0.8rem] font-semibold leading-tight text-paper ${phone ? '' : 'min-h-[2.1em]'}`}>{instrumentShortName(inst)}</div>
+          <div className={`text-[0.64rem] leading-tight ${phone ? 'mt-0.5' : 'min-h-[2.4em]'} ${inst.seesShadow ? 'text-ice' : 'text-paper-faint'}`}>
             {readsLabel(inst)}
           </div>
+          {/* A tap has no hover text: a locked instrument says why in the tile itself */}
+          {phone && view.reason && <div className="mt-0.5 text-[0.62rem] leading-tight text-caution">{view.reason}</div>}
         </div>
         {/* Its beam colour, lit when aboard: the same colour as its beam and read-out on the stage */}
-        <span aria-hidden className="h-[3px] w-full" style={{ background: color, opacity: on ? 0.9 : 0.25 }} />
+        <span aria-hidden className={`h-[3px] w-full ${phone ? 'absolute inset-x-0 bottom-0' : ''}`} style={{ background: color, opacity: on ? 0.9 : 0.25 }} />
       </button>
     </div>
   )
@@ -97,6 +104,7 @@ function Tile({
 
 /** The hovered instrument's details: the Science step shows them in its dashboard, under the forecast */
 export function InstrumentSpec({ inst, on }: { inst: InstrumentPart; on: boolean }) {
+  const phone = usePhone()
   const rows: [string, string][] = [
     ['Works', altitudeText(inst)],
     ['Data', `${inst.dataPerTurn} MB/month`],
@@ -109,7 +117,7 @@ export function InstrumentSpec({ inst, on }: { inst: InstrumentPart; on: boolean
     <div aria-live="polite" className="text-paper">
       <div className="flex items-baseline justify-between gap-2">
         <span className="min-w-0 font-display text-base font-bold leading-tight">{inst.name}</span>
-        <span className={`shrink-0 fp-label text-[0.6rem] ${on ? 'text-kapton' : 'text-paper-faint'}`}>{on ? 'Aboard' : 'Click to add'}</span>
+        <span className={`shrink-0 fp-label text-[0.6rem] ${on ? 'text-kapton' : 'text-paper-faint'}`}>{on ? 'Aboard' : phone ? 'Tap to add' : 'Click to add'}</span>
       </div>
       <div className="fp-label text-[0.6rem] text-paper-faint">Like {inst.flownOn}</div>
       <p className={`mt-2 text-[0.74rem] font-semibold ${inst.seesShadow ? 'text-ice' : 'text-caution'}`}>{lessonText(inst)}</p>
@@ -198,6 +206,65 @@ export function ScienceDock({
           {next.label}
         </button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The picks on a phone, in the page's own column: the four instruments as a two-by-two grid of row
+ * tiles, the over-mass line and the reason the way on is shut. A tap picks (or takes off) and the
+ * screen shows the tapped one's details under the grid.
+ */
+export function PhoneTray({
+  chosen,
+  day,
+  onToggle,
+  overMass = null,
+}: {
+  chosen: string[]
+  day: number
+  onToggle: (id: string) => void
+  overMass?: string | null
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const fixHint = useUiStore((s) => s.fixHint)
+  return (
+    <div>
+      {fixHint?.step === 'instruments' && (
+        <div role="note" data-testid="fix-hint" className="mb-2 border border-kapton/60 bg-ink-1/95 px-3 py-1.5 text-xs text-paper">
+          <span className="fp-label mr-2 text-kapton">Fix this here</span>
+          {fixHint.why}
+        </div>
+      )}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="fp-label text-[0.68rem] tracking-[0.16em] text-paper">Pick up to {MAX_INSTRUMENTS}</span>
+        <span className="fp-data text-right text-[0.68rem] text-paper-faint">{chosen.length} of {MAX_INSTRUMENTS} aboard</span>
+      </div>
+      <div role="group" aria-label={`Instruments: pick up to ${MAX_INSTRUMENTS}`} className="mt-2 grid grid-cols-2 gap-2">
+        {instruments.map((inst, i) => (
+          <Tile
+            key={inst.id}
+            inst={inst}
+            on={chosen.includes(inst.id)}
+            day={day}
+            index={i}
+            phone
+            setRef={(at, el) => {
+              refs.current[at] = el
+            }}
+            focusAt={(at) => refs.current[at]?.focus()}
+            onToggle={onToggle}
+            onHover={() => {}}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-[0.68rem] text-paper-faint">A third one swaps out the oldest.</p>
+      {overMass && (
+        <p role="status" data-testid="over-mass" className="mt-2 text-xs font-semibold text-nogo">
+          {overMass}
+        </p>
+      )}
+      {chosen.length === 0 && <p className="mt-2 text-sm text-nogo">Pick at least one instrument to go on.</p>}
     </div>
   )
 }

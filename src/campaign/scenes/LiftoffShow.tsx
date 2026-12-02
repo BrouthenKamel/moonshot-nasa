@@ -752,7 +752,7 @@ export function LiftoffShow({ rocket, missionName, launchFails, onDone }: Liftof
       {/* letterbox bars: it is a broadcast */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[6vh] bg-ink-0" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[11vh] bg-gradient-to-t from-ink-0 via-ink-0/85 to-transparent" />
-      <button type="button" className="fp-btn-ghost absolute right-4 top-3" onClick={finish}>
+      <button type="button" className="fp-btn-ghost absolute right-4 top-3 max-sm:min-h-11 touch:min-h-11" onClick={finish}>
         Skip ▸
       </button>
       <div className="pointer-events-none absolute inset-x-0 bottom-6 flex flex-col items-center gap-1 px-4 text-center" aria-live="polite">

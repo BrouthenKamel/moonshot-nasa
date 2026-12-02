@@ -852,7 +852,9 @@ function LabelProjector({
       const el = els[i]
       if (!el) return
       v.copy(anchor).project(camera)
-      const x = ((v.x + 1) / 2) * size.width
+      // A narrow map keeps each sign inside its edges (signs are centred on their building)
+      const half = el.offsetWidth / 2
+      const x = half * 2 < size.width ? Math.min(size.width - half - 4, Math.max(half + 4, ((v.x + 1) / 2) * size.width)) : ((v.x + 1) / 2) * size.width
       const y = ((1 - v.y) / 2) * size.height
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
       el.style.visibility = 'visible'

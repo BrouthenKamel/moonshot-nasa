@@ -42,7 +42,7 @@ export function ArtemisDebrief({ report }: ArtemisDebriefProps) {
   }, [coverage])
 
   return (
-    <div className="rounded-xl border border-rule/80 bg-ink-2/90 p-6 backdrop-blur-md shadow-2xl space-y-6">
+    <div className="rounded-xl border border-rule/80 bg-ink-2/90 p-6 backdrop-blur-md shadow-2xl space-y-6 max-sm:space-y-4 max-sm:p-3">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/60 pb-4">
         <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ export function ArtemisDebrief({ report }: ArtemisDebriefProps) {
           </div>
         </div>
 
-        <div className="flex items-baseline gap-2 font-mono">
+        <div className="flex flex-wrap items-baseline gap-x-2 font-mono">
           <span className="text-xs text-paper-faint">DISCOVERED WATER ICE:</span>
           <span className="text-xl font-bold text-ice">{estimatedWaterTons}M tons</span>
         </div>
@@ -77,7 +77,7 @@ export function ArtemisDebrief({ report }: ArtemisDebriefProps) {
 
       {/* Polar Cold Traps Table */}
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 mb-2">
           <span className="font-mono text-xs font-bold text-paper tracking-wider uppercase">
             Permanently Shadowed Regions (PSRs) Surveyed
           </span>

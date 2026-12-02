@@ -686,13 +686,22 @@ type Controls = ComponentRef<typeof OrbitControls>
 function CameraRig({ view }: { view: ViewPreset }) {
   const controls = useRef<Controls>(null)
   const camera = useThree((s) => s.camera)
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height))
   const anim = useRef(1.6)
-  const goal = VIEW_POSES[view]
+  // The poses were framed for a wide desktop box (about 1.8:1); a narrower box (a phone) steps the camera back
+  // along the same line so the craft still fits instead of being cropped
+  const goal = useMemo(() => {
+    const pose = VIEW_POSES[view]
+    const back = Math.min(1.7, Math.max(1, 1.8 / aspect))
+    if (back === 1) return pose
+    const pos = pose.pos.map((p, i) => pose.target[i] + (p - pose.target[i]) * back) as Vec3
+    return { pos, target: pose.target }
+  }, [view, aspect])
   const inside = useInsidePlaying('factory-integrate')
   const dragging = useDragStore((s) => !!s.held)
   useEffect(() => {
     anim.current = 1.6
-  }, [view])
+  }, [view, goal])
   useFrame((_, dt) => {
     const ctl = controls.current
     if (!ctl || inside) return

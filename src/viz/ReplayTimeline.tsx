@@ -61,10 +61,29 @@ export function ReplayTimeline({ logs, turnIndex, onSelect, playing, onTogglePla
   const atEnd = current >= last
 
   return (
-    <div className="fp-sheet space-y-2 p-3.5" data-tone="raised">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onTogglePlay} className="fp-btn-primary w-24 justify-center py-1.5 text-xs">
+    <div className="fp-sheet space-y-2 p-3.5 max-sm:p-3" data-tone="raised">
+      {/* Phones: play and the month readout on one row, the slider on a row of its own, month steps beside play */}
+      <div className="flex items-center gap-3 max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-3">
+        <button type="button" onClick={onTogglePlay} className="fp-btn-primary w-24 justify-center py-1.5 text-xs max-sm:py-2.5 touch:min-h-11">
           {playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelect(Math.max(0, current - 1))}
+          disabled={current <= 0}
+          aria-label="Previous month"
+          className="fp-btn-secondary hidden h-11 w-11 justify-center !px-0 disabled:opacity-40 max-sm:inline-flex"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelect(Math.min(last, current + 1))}
+          disabled={atEnd}
+          aria-label="Next month"
+          className="fp-btn-secondary hidden h-11 w-11 justify-center !px-0 disabled:opacity-40 max-sm:inline-flex"
+        >
+          ›
         </button>
         <input
           type="range"
@@ -74,9 +93,9 @@ export function ReplayTimeline({ logs, turnIndex, onSelect, playing, onTogglePla
           value={current}
           onChange={(e) => onSelect(Number(e.target.value))}
           aria-label="Month"
-          className="tactical-range flex-1"
+          className="tactical-range flex-1 max-sm:order-last max-sm:w-full max-sm:flex-none"
         />
-        <span className="w-36 text-right fp-data text-xs text-paper">
+        <span className="w-36 text-right fp-data text-xs text-paper max-sm:ml-auto max-sm:w-auto">
           <span className="text-kapton">Month {logs[current].turn}</span> / {logs[last].turn}
         </span>
       </div>

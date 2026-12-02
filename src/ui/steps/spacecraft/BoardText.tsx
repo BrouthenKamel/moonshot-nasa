@@ -5,7 +5,7 @@ import { FlySheet } from './FlySheet'
 /** The wall board as plain text: the step without WebGL, and in tests. */
 export function BoardText({ view }: { view: BayView }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-3 px-4 pt-16 pb-4">
+    <div className="mx-auto max-w-3xl space-y-3 px-4 pt-16 pb-4 max-md:pt-3 short:pt-3">
       <FlySheet view={view} />
       <Eng as="p" className="fp-data text-xs text-paper-dim">
         Parts ${view.partsCost.toFixed(1)}M. Inside the box, bottom to top:{' '}

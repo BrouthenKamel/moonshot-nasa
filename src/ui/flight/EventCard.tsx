@@ -203,7 +203,7 @@ export function EventCard() {
       data-tone="raised"
     >
       {/* Note header: a ruled title line, like the top of a flight-plan page */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-ink-1 px-5 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-ink-1 px-5 py-2 max-sm:px-3 max-sm:py-1.5">
         <div className="fp-label text-kapton">
           Flight note · <span>Event, {missionClockLabel(decision.turn)}</span>
         </div>
@@ -214,10 +214,12 @@ export function EventCard() {
         data-testid="decision-clock"
         data-paused={clockPaused ? 'true' : 'false'}
         data-remaining-ms={Math.max(0, DECISION_CLOCK_MS - elapsedMs)}
-        className="border-b border-rule bg-ink-1 px-5 py-1.5"
+        className="border-b border-rule bg-ink-1 px-5 py-1.5 max-sm:px-3"
       >
         <div className="flex items-center justify-between gap-2 fp-data text-[11px] text-paper-dim">
-          <span className="fp-label">Decision clock · Standing order [1]</span>
+          <span className="fp-label">
+            Decision clock · Standing order <span className="touch:hidden">[1]</span>
+          </span>
           <span className={remainingS <= 5 && !clockNote ? 'font-bold text-nogo' : 'text-kapton'}>
             {clockNote ? `${clockNote} · ${remainingS}s` : `${remainingS}s`}
           </span>
@@ -230,11 +232,11 @@ export function EventCard() {
         </div>
       </div>
       {art && (
-        <div className="h-36 overflow-hidden border-b border-rule sm:h-44">
+        <div className="h-36 overflow-hidden border-b border-rule sm:h-44 max-sm:h-24 short:hidden">
           <img src={assetUrl(art)} alt="" className="h-full w-full object-cover" />
         </div>
       )}
-      <div className="p-5">
+      <div className="p-5 max-sm:p-3">
         <div className="flex flex-wrap items-center justify-end gap-3 fp-data text-[11px] text-paper-dim">
           <span>MAIN {flight.main.toFixed(1)} M</span>
           <span className="text-paper-faint" aria-hidden="true">
@@ -242,10 +244,10 @@ export function EventCard() {
           </span>
           <span className={flight.reserve < 1 ? 'text-caution' : 'text-go'}>RESERVE {Math.max(0, flight.reserve).toFixed(1)} M</span>
         </div>
-        <h2 id={titleId} className="mt-1 fp-display text-2xl text-paper">
+        <h2 id={titleId} className="mt-1 fp-display text-2xl text-paper max-sm:text-xl">
           {decision.title}
         </h2>
-        <div id={textId} className="mt-2 text-sm leading-relaxed text-paper">
+        <div id={textId} className="mt-2 text-sm leading-relaxed text-paper max-sm:text-[13px]">
           {decision.text}
         </div>
         {decision.realMission && (
@@ -253,7 +255,7 @@ export function EventCard() {
             <span className="fp-label text-[10px]">Real mission:</span> {decision.realMission}
           </div>
         )}
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-4 space-y-2.5 max-sm:mt-3">
           {decision.options.map((o, i) => {
             const prob = optionProbability(decision.key, o.id, o.label)
             return (
@@ -262,24 +264,24 @@ export function EventCard() {
                 type="button"
                 ref={i === 0 ? firstOption : undefined}
                 onClick={() => answerEvent(o.id)}
-                className={`w-full border bg-ink-1 p-3 text-left text-sm text-paper transition-colors hover:bg-ink-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-kapton ${
+                className={`w-full border bg-ink-1 p-3 text-left text-sm text-paper transition-colors touch:min-h-12 max-sm:text-[13px] hover:bg-ink-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-kapton ${
                   i === 0 ? 'border-kapton' : 'border-rule-strong'
                 }`}
               >
-                <div className="pointer-events-none flex items-start gap-2.5">
+                <div className="pointer-events-none flex items-start gap-2.5 max-sm:flex-wrap">
                   {/* A card with one answer (it only informs) says plainly how to take it: "Press 1" */}
-                  <kbd aria-hidden="true" className="mt-0.5 shrink-0 border border-rule-strong px-1.5 py-0.5 fp-data text-[10px] font-bold text-paper-dim">
+                  <kbd aria-hidden="true" className="mt-0.5 shrink-0 border border-rule-strong px-1.5 py-0.5 fp-data text-[10px] font-bold text-paper-dim touch:hidden">
                     {decision.options.length === 1 ? 'Press 1' : `[${i + 1}]`}
                   </kbd>
                   <span className="min-w-0 flex-1 leading-snug">{o.label}</span>
                   {i === 0 && decision.options.length > 1 && (
-                    <span className="shrink-0 self-center">
+                    <span className="shrink-0 self-center max-sm:basis-full max-sm:self-start">
                       <Tag tone="caution">Standing order</Tag>
                     </span>
                   )}
                 </div>
                 {prob && (
-                  <div className="pointer-events-none mt-2 pl-8">
+                  <div className="pointer-events-none mt-2 pl-8 touch:pl-0">
                     <div className="flex items-center justify-between fp-data text-[10px] text-paper-dim">
                       <span className="fp-label text-[10px]">{prob.caption}</span>
                       {prob.pct !== null && <span className="font-bold text-paper">{prob.pct}%</span>}

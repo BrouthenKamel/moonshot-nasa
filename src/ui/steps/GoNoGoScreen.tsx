@@ -20,6 +20,7 @@ import { Tooltip } from '../Tooltip'
 import { goCall } from './gonogo/headline'
 import { useSuccessEstimate } from '../useOdds'
 import { PlanPanel, PlanRow, PlanRows } from './plan/PlanPanel'
+import { useLayout } from './launch/useLayout'
 import { CAPTURE_LABEL, budgetLeft, moneyLeft, tripTime } from '../../viz/numbers'
 
 /*
@@ -57,32 +58,65 @@ const GLOW = {
  * else; hover it for the checks it answers for. stamp: 'static' shows the answer at rest, 'thunk'
  * stamps it down as the station answers, 'none' leaves it open while the poll has not reached it.
  */
-function PollLamp({ station, stamp, active, run }: { station: Station; stamp: 'static' | 'thunk' | 'none'; active: boolean; run: number }) {
+function PollLamp({
+  station,
+  stamp,
+  active,
+  run,
+  row = false,
+}: {
+  station: Station
+  stamp: 'static' | 'thunk' | 'none'
+  active: boolean
+  run: number
+  /** A phone upright: the lamp reads left to right (dot and names on top, the answer under them) so the four fit two by two */
+  row?: boolean
+}) {
   const v = VERDICT[station.status]
   const lit = stamp !== 'none'
+  const dot = (
+    <span
+      aria-hidden
+      className={`shrink-0 rounded-full transition-all ${row ? 'h-3 w-3' : 'h-4 w-4 short:h-3 short:w-3'} ${lit ? `${DOT[station.status]} ${GLOW[station.status]}` : active ? 'animate-pulse bg-kapton' : 'bg-ink-3'}`}
+    />
+  )
+  const names = (
+    <div className="min-w-0">
+      <div className={`font-display font-bold leading-tight text-paper ${row ? 'text-[0.95rem]' : 'text-base short:text-sm'}`}>{station.title}</div>
+      <div className={`fp-label text-[0.6rem] text-paper-faint ${row ? '' : 'truncate'}`}>{station.building}</div>
+    </div>
+  )
+  const answer = (
+    <div className="flex h-7 items-center">
+      {lit ? (
+        <Stamp key={run} verdict={v.stamp} size="sm" animate={stamp === 'thunk'}>
+          {v.label}
+        </Stamp>
+      ) : (
+        <span className="fp-label inline-block border border-dashed border-rule px-2 py-0.5 text-[0.6rem] text-paper-faint">{active ? 'Polling' : 'Awaiting'}</span>
+      )}
+    </div>
+  )
   return (
     <div
       data-testid="poll-lamp"
       title={`${ROLE_INFO[station.role].buildingName}: ${station.checks.map((c) => c.resource).join(', ') || 'nothing to check'}`}
-      className={`flex min-w-0 flex-col items-center gap-2 rounded-lg border bg-ink-1/70 px-3 py-3 text-center transition-colors ${active ? 'border-kapton' : 'border-rule'}`}
+      className={`flex min-w-0 rounded-lg border bg-ink-1/70 transition-colors ${
+        row ? 'flex-col items-start gap-1.5 px-3 py-2.5 text-left' : 'flex-col items-center gap-2 px-3 py-3 text-center short:gap-1 short:px-2 short:py-2'
+      } ${active ? 'border-kapton' : 'border-rule'}`}
     >
-      <span
-        aria-hidden
-        className={`h-4 w-4 rounded-full transition-all ${lit ? `${DOT[station.status]} ${GLOW[station.status]}` : active ? 'animate-pulse bg-kapton' : 'bg-ink-3'}`}
-      />
-      <div className="min-w-0">
-        <div className="font-display text-base font-bold leading-tight text-paper">{station.title}</div>
-        <div className="truncate fp-label text-[0.6rem] text-paper-faint">{station.building}</div>
-      </div>
-      <div className="flex h-7 items-center">
-        {lit ? (
-          <Stamp key={run} verdict={v.stamp} size="sm" animate={stamp === 'thunk'}>
-            {v.label}
-          </Stamp>
-        ) : (
-          <span className="fp-label inline-block border border-dashed border-rule px-2 py-0.5 text-[0.6rem] text-paper-faint">{active ? 'Polling' : 'Awaiting'}</span>
-        )}
-      </div>
+      {row ? (
+        <div className="flex min-w-0 max-w-full items-center gap-2.5">
+          {dot}
+          {names}
+        </div>
+      ) : (
+        <>
+          {dot}
+          {names}
+        </>
+      )}
+      {answer}
     </div>
   )
 }
@@ -103,7 +137,7 @@ function CheckLine({ check }: { check: CheckResult }) {
         <button
           type="button"
           onClick={() => setDesignStep(check.fixStep!)}
-          className="text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper"
+          className="text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper max-md:min-h-10 short:min-h-10"
         >
           Fix at {fixLocation(check.fixStep)}
         </button>
@@ -139,7 +173,7 @@ function CheckRow({ check, budgets }: { check: CheckResult; budgets: Budgets }) 
         <button
           type="button"
           onClick={() => setDesignStep(check.fixStep!)}
-          className="mt-2 text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper"
+          className="mt-2 text-sm font-semibold text-kapton underline decoration-2 underline-offset-4 hover:text-paper max-md:min-h-10 short:min-h-10"
         >
           Fix at {fixLocation(check.fixStep)}
         </button>
@@ -315,7 +349,7 @@ function LaunchKey({ canGo, onLaunch }: { canGo: boolean; onLaunch: () => void }
             setAngle(KEY_TURN_RAD)
           }
         }}
-        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
+        className={`relative flex h-11 w-11 shrink-0 touch-none items-center justify-center rounded-full border transition-colors select-none [-webkit-touch-callout:none] ${
           !canGo ? 'cursor-not-allowed border-rule opacity-40' : armed ? 'border-kapton bg-ink-3' : 'cursor-grab border-rule-strong bg-ink-1 hover:border-kapton'
         }`}
         title={canGo ? 'Turn the key (drag in a circle or click) to arm the launch' : 'Fix the no-go checks first'}
@@ -345,7 +379,9 @@ function LaunchKey({ canGo, onLaunch }: { canGo: boolean; onLaunch: () => void }
         onKeyUp={(e) => {
           if (e.key === ' ' || e.key === 'Enter') stopHold()
         }}
-        className="tactical-btn-next relative flex flex-1 items-center justify-center gap-2 whitespace-nowrap disabled:opacity-40"
+        // A finger holds this for 1.5 s: no text selection, no browser menu, no scroll under it
+        onContextMenu={(e) => e.preventDefault()}
+        className="tactical-btn-next relative flex flex-1 touch-none items-center justify-center gap-2 whitespace-nowrap select-none [-webkit-touch-callout:none] max-md:min-h-11 short:min-h-11 disabled:opacity-40"
       >
         <svg className="h-4 w-4 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
           <circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
@@ -364,6 +400,8 @@ export function GoNoGoScreen() {
   const difficulty = useGameStore((s) => s.difficulty)
   const startSimulation = useGameStore((s) => s.startSimulation)
   const hasFlown = useGameStore((s) => s.runHistory.length > 0)
+  // A phone upright: one column (the key stays at the foot); on its side: the poll left, the call right
+  const layout = useLayout()
 
   const budgets = getBudgets()
   // getGoNoGo reads the design and difficulty from the store
@@ -450,99 +488,165 @@ export function GoNoGoScreen() {
   const issues = [...critical, ...warnings]
   const transfer = tripTime(budgets)
 
+  const launchKey = <LaunchKey canGo={result.canGo} onLaunch={startSimulation} />
+  const launchNow = (
+    <button
+      type="button"
+      data-testid="launch-accessible"
+      onClick={() => result.canGo && startSimulation()}
+      disabled={!result.canGo}
+      className="tactical-btn-back flex-1 whitespace-nowrap bg-ink-1 max-md:min-h-11 max-md:justify-center short:min-h-11 short:justify-center disabled:opacity-40"
+      title="Launch without the key"
+    >
+      {result.canGo ? 'Launch now' : 'Fix issues first'}
+    </button>
+  )
+
+  const lamps = (
+    <div className={`grid gap-3 ${layout === 'portrait' ? 'grid-cols-2 gap-2' : 'grid-cols-4 short:gap-2'}`}>
+      {st.map((s, i) => (
+        <PollLamp key={s.role} station={s} run={run} row={layout === 'portrait'} active={step === i} stamp={step === null ? 'static' : step >= i ? 'thunk' : 'none'} />
+      ))}
+    </div>
+  )
+
+  const issuesList = (
+    <>
+      <h2 className={`mt-1 fp-label text-[0.7rem] tracking-[0.16em] ${issues.length ? 'text-paper' : 'text-go'}`}>
+        {issues.length ? 'Needs attention' : 'Nothing needs attention: every check is go'}
+      </h2>
+      {issues.length > 0 && (
+        <div className="flex flex-col gap-2" data-testid="check-issues">
+          {issues.map((c) => (
+            <CheckLine key={c.resource} check={c} />
+          ))}
+        </div>
+      )}
+    </>
+  )
+
+  // The call: the stamp, the chance of full success; on a wide screen also the way to launch
+  const verdictBlock = (
+    <>
+      <div>
+        <div className="fp-label text-[0.66rem] tracking-[0.16em] text-kapton">Launch · the flight director's call</div>
+        <div className="mt-3 flex min-h-[3.25rem] items-center justify-center px-2">
+          {polling ? (
+            <span className="fp-label inline-block border border-dashed border-rule px-3 py-2 text-paper-faint">Poll in progress</span>
+          ) : (
+            <Stamp key={run} verdict={verdict} size={label.length > 14 ? 'md' : 'lg'} animate={polled} className="max-w-full whitespace-normal text-center leading-tight">
+              {label}
+            </Stamp>
+          )}
+        </div>
+        {!polling && result.canGo && call.reason && <p className="mt-3 text-center text-[0.76rem] leading-snug text-caution">{call.reason}</p>}
+      </div>
+      <SuccessOdds />
+    </>
+  )
+
+  const details = (
+    <Details id="gonogo" label="Details: every check in full">
+      <div className="mt-3 space-y-5">
+        <PlanRows>
+          <PlanRow label="Ready" value={`month ${budgets.totalPrepTurns}`} sub={`build ${budgets.buildTurns} · test ${budgets.testTurns}`} />
+          <PlanRow label="Ride leaves" value={`month ${budgets.rideTurn}`} tone={budgets.timeMarginTurns < 0 ? 'red' : undefined} />
+          <PlanRow label="To the Moon" value={transfer} tone={budgets.transferTurns === null ? 'red' : undefined} />
+          <PlanRow label={CAPTURE_LABEL} value={budgets.captureDeltaV === null ? 'cannot' : `${Math.round(budgets.captureDeltaV)} m/s`} tone={budgets.captureDeltaV === null ? 'red' : undefined} />
+          {/* Spendable (cap − reserve), the same base as the Budget check */}
+          <PlanRow label="Budget left" value={moneyLeft(budgetLeft(budgets))} sub="of spendable" tone={budgetLeft(budgets) < 0 ? 'red' : undefined} />
+        </PlanRows>
+        <OddsBreakdown />
+        <SynergyStrip step="go-nogo" />
+        {[
+          { list: critical, title: `Critical Issues (${critical.length})`, cls: 'text-nogo' },
+          { list: warnings, title: `Warnings (${warnings.length})`, cls: 'text-caution' },
+          { list: passed, title: `Passed (${passed.length})`, cls: 'text-go' },
+        ]
+          .filter((g) => g.list.length > 0)
+          .map((g) => (
+            <div key={g.title}>
+              <h2 className={`mb-3 border-b border-rule pb-1 fp-label ${g.cls}`}>{g.title}</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {g.list.map((check, i) => (
+                  <CheckRow key={i} check={check} budgets={budgets} />
+                ))}
+              </div>
+            </div>
+          ))}
+      </div>
+    </Details>
+  )
+
+  const heading = <h2 className="fp-label text-[0.7rem] tracking-[0.16em] text-paper">{stepTitle('go-nogo')} · each station answers for its checks</h2>
+  // The poll's voice loop, under the lamps it narrates instead of over the header and the step tabs
+  const captions = <InlineCaptions />
+
+  // The key at the foot of a phone's screen: the way on is always there
+  const keyBar = <div className="sticky bottom-0 z-20 border-t border-rule bg-ink-1 px-3 py-2">{launchKey}</div>
+  const callPanel = (
+    <PlanPanel fill>
+      {verdictBlock}
+      <LaunchCostLine verb={hasFlown ? 'Relaunch' : 'Launch'} className="text-center" />
+      <div className="flex gap-2">{launchNow}</div>
+    </PlanPanel>
+  )
+
+  if (layout === 'portrait')
+    return (
+      <div className="flex min-h-full flex-col">
+        <div className="flex flex-1 flex-col gap-3 p-3">
+          {heading}
+          {lamps}
+          {captions}
+          {callPanel}
+          {issuesList}
+          {details}
+        </div>
+        {keyBar}
+      </div>
+    )
+  if (layout === 'landscape')
+    return (
+      <div className="flex h-full">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain p-3">
+          {heading}
+          {lamps}
+          {captions}
+          {issuesList}
+          {details}
+        </div>
+        <div className="flex w-[19.5rem] shrink-0 flex-col overflow-y-auto overscroll-contain border-l border-rule">
+          <div className="flex-1 p-2">{callPanel}</div>
+          {keyBar}
+        </div>
+      </div>
+    )
+
   // One screen: lamps and issues on the left, the call on the right, every check in full behind
   // Details under the issues (the Details panel comes last in the page: the screen-budget rule)
   return (
     <div className="grid h-full min-h-[560px] grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 overflow-hidden p-4">
       <div className="col-start-1 row-start-1 flex min-w-0 flex-col gap-3">
-        <h2 className="fp-label text-[0.7rem] tracking-[0.16em] text-paper">{stepTitle('go-nogo')} · each station answers for its checks</h2>
-        <div className="grid grid-cols-4 gap-3">
-          {st.map((s, i) => (
-            <PollLamp key={s.role} station={s} run={run} active={step === i} stamp={step === null ? 'static' : step >= i ? 'thunk' : 'none'} />
-          ))}
-        </div>
-        {/* The poll's voice loop, under the lamps it narrates instead of over the header and the step tabs */}
-        <InlineCaptions />
-        <h2 className={`mt-1 fp-label text-[0.7rem] tracking-[0.16em] ${issues.length ? 'text-paper' : 'text-go'}`}>
-          {issues.length ? 'Needs attention' : 'Nothing needs attention: every check is go'}
-        </h2>
-        {issues.length > 0 && (
-          <div className="flex flex-col gap-2" data-testid="check-issues">
-            {issues.map((c) => (
-              <CheckLine key={c.resource} check={c} />
-            ))}
-          </div>
-        )}
+        {heading}
+        {lamps}
+        {captions}
+        {issuesList}
       </div>
 
       <div className="col-start-2 row-span-2 row-start-1 flex min-h-0">
         <PlanPanel>
-          <div>
-            <div className="fp-label text-[0.66rem] tracking-[0.16em] text-kapton">Launch · the flight director's call</div>
-            <div className="mt-3 flex min-h-[3.25rem] items-center justify-center px-2">
-              {polling ? (
-                <span className="fp-label inline-block border border-dashed border-rule px-3 py-2 text-paper-faint">Poll in progress</span>
-              ) : (
-                <Stamp key={run} verdict={verdict} size={label.length > 14 ? 'md' : 'lg'} animate={polled} className="max-w-full whitespace-normal text-center leading-tight">
-                  {label}
-                </Stamp>
-              )}
-            </div>
-            {!polling && result.canGo && call.reason && <p className="mt-3 text-center text-[0.76rem] leading-snug text-caution">{call.reason}</p>}
-          </div>
-          <SuccessOdds />
+          {verdictBlock}
           <div className="mt-auto flex flex-col gap-2">
             <LaunchCostLine verb={hasFlown ? 'Relaunch' : 'Launch'} className="text-center" />
-            <LaunchKey canGo={result.canGo} onLaunch={startSimulation} />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                data-testid="launch-accessible"
-                onClick={() => result.canGo && startSimulation()}
-                disabled={!result.canGo}
-                className="tactical-btn-back flex-1 whitespace-nowrap bg-ink-1 disabled:opacity-40"
-                title="Launch without the key"
-              >
-                {result.canGo ? 'Launch now' : 'Fix issues first'}
-              </button>
-            </div>
+            {launchKey}
+            <div className="flex gap-2">{launchNow}</div>
           </div>
         </PlanPanel>
       </div>
 
       {/* Everything else stays reachable behind the shared Details control (checklist: every resource check) */}
-      <div className="col-start-1 row-start-2 min-h-0 overflow-y-auto pr-1">
-        <Details id="gonogo" label="Details: every check in full">
-          <div className="mt-3 space-y-5">
-            <PlanRows>
-              <PlanRow label="Ready" value={`month ${budgets.totalPrepTurns}`} sub={`build ${budgets.buildTurns} · test ${budgets.testTurns}`} />
-              <PlanRow label="Ride leaves" value={`month ${budgets.rideTurn}`} tone={budgets.timeMarginTurns < 0 ? 'red' : undefined} />
-              <PlanRow label="To the Moon" value={transfer} tone={budgets.transferTurns === null ? 'red' : undefined} />
-              <PlanRow label={CAPTURE_LABEL} value={budgets.captureDeltaV === null ? 'cannot' : `${Math.round(budgets.captureDeltaV)} m/s`} tone={budgets.captureDeltaV === null ? 'red' : undefined} />
-              {/* Spendable (cap − reserve), the same base as the Budget check */}
-              <PlanRow label="Budget left" value={moneyLeft(budgetLeft(budgets))} sub="of spendable" tone={budgetLeft(budgets) < 0 ? 'red' : undefined} />
-            </PlanRows>
-            <OddsBreakdown />
-            <SynergyStrip step="go-nogo" />
-            {[
-              { list: critical, title: `Critical Issues (${critical.length})`, cls: 'text-nogo' },
-              { list: warnings, title: `Warnings (${warnings.length})`, cls: 'text-caution' },
-              { list: passed, title: `Passed (${passed.length})`, cls: 'text-go' },
-            ]
-              .filter((g) => g.list.length > 0)
-              .map((g) => (
-                <div key={g.title}>
-                  <h2 className={`mb-3 border-b border-rule pb-1 fp-label ${g.cls}`}>{g.title}</h2>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {g.list.map((check, i) => (
-                      <CheckRow key={i} check={check} budgets={budgets} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-          </div>
-        </Details>
-      </div>
+      <div className="col-start-1 row-start-2 min-h-0 overflow-y-auto pr-1">{details}</div>
     </div>
   )
 }

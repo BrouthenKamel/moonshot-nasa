@@ -81,13 +81,13 @@ export function ReplayPanel({ design, logs, terminal, compact = false }: ReplayP
   return (
     <div className="space-y-3">
       {cinematic ? (
-        <div className={`fp-sheet relative w-full overflow-hidden bg-ink-0 ${compact ? 'h-64' : 'h-[30rem]'}`}>
+        <div className={`fp-sheet relative w-full overflow-hidden bg-ink-0 ${compact ? 'h-64' : 'h-[30rem] max-sm:h-72 short:h-56'}`}>
           <ViewBoundary fallback={<PlainPose label={poseLabel} />}>
             <Suspense fallback={null}>
               <FlightView design={design} shot={shot} />
             </Suspense>
           </ViewBoundary>
-          <div className="pointer-events-none absolute left-3 top-3 border border-rule bg-ink-1 px-3 py-1 fp-data text-xs text-paper">{poseLabel}</div>
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-1.5rem)] border border-rule bg-ink-1 px-3 py-1 fp-data text-xs text-paper max-sm:left-2 max-sm:top-2 max-sm:px-2 max-sm:text-[11px]">{poseLabel}</div>
         </div>
       ) : (
         <PlainPose label={poseLabel} />

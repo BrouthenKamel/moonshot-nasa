@@ -13,7 +13,10 @@ import { useAgencyStore } from '../../state/agencyStore'
 import { instrumentLock, lockedInDesign, toggleUnlocked } from '../../scene/instrumentStage/labLocks'
 import { ChoiceCard } from '../kit/ChoiceCard'
 import { Btn, Eng, LineItem, Sheet, Tag, nextLabel, stepNumber } from '../kit'
-import { InstrumentSpec, ScienceDock } from './instruments/ScienceDock'
+import { InstrumentSpec, PhoneTray, ScienceDock } from './instruments/ScienceDock'
+import { PhoneNext, PhoneSplit } from './plan/PhoneSplit'
+import { PhoneStageInfo } from '../../scene/instrumentStage/PhoneInfo'
+import { usePhone } from '../kit/useMedia'
 import { audio } from '../../assets/audio'
 import { MAX_INSTRUMENTS } from '../../scene/instrumentStage/stageModel'
 import { InstrumentCardFoot } from '../../scene/instrumentStage/InstrumentCardFoot'
@@ -54,6 +57,17 @@ function Stage({ onFall, topLeft }: { onFall: () => void; topLeft?: ReactNode })
         }
       >
         <InstrumentStage fill topLeft={topLeft} />
+      </Suspense>
+    </StageBoundary>
+  )
+}
+
+/** The stage on a phone: only the scene and its two chips; the read-outs and the picks are in the column under it */
+function PhoneStage({ onFall, onShadow }: { onFall: () => void; onShadow: (over: boolean) => void }) {
+  return (
+    <StageBoundary fallback={<Fallen onFall={onFall} />}>
+      <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-paper-faint">Finding the south pole…</div>}>
+        <InstrumentStage fill bare onShadow={onShadow} />
       </Suspense>
     </StageBoundary>
   )
@@ -160,6 +174,8 @@ function InstrumentBrief({ instrument, selected }: { instrument: InstrumentPart;
 }
 
 export function InstrumentsScreen() {
+  const phone = usePhone()
+  const [overShadow, setOverShadow] = useState(false)
   const design = useGameStore((s) => s.design)
   const updateDesign = useGameStore((s) => s.updateDesign)
   const setDesignStep = useGameStore((s) => s.setDesignStep)
@@ -202,6 +218,33 @@ export function InstrumentsScreen() {
     instruments.filter((i) => design.instruments.includes(i.id)),
     goNoGo(design, budgets, day).checks,
   )
+
+  // A phone: the stage is a picture on top (on the left, on its side); the picks, what the instrument is and
+  // what it reads scroll under it, with the way on always in reach
+  if (!picksHere && phone)
+    return (
+      <PhoneSplit
+        viewShare={40}
+        view={<PhoneStage onFall={onFall} onShadow={setOverShadow} />}
+        next={<PhoneNext label={nextLabel('instruments')} disabled={count === 0} onClick={() => setDesignStep('spacecraft')} />}
+      >
+        <PhoneTray
+          chosen={design.instruments}
+          day={day}
+          onToggle={(id) => {
+            setInspected(id)
+            toggleInstrument(id)
+          }}
+          overMass={overMass}
+        />
+        <Sheet tone="flat" className="mt-3 p-3">
+          <InstrumentSpec inst={brief} on={design.instruments.includes(brief.id)} />
+        </Sheet>
+        <div className="mt-3">
+          <PhoneStageInfo overShadow={overShadow} />
+        </div>
+      </PhoneSplit>
+    )
 
   // One screen: the stage fills it, the picks sit along its foot and nothing scrolls
   if (!picksHere)

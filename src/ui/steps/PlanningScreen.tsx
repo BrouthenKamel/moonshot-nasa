@@ -14,6 +14,8 @@ import { useDragStore } from '../interaction/dragStore'
 import { useDragPart, useDropTarget } from '../interaction/drag'
 import { Btn, Details, DetailsPanel, DetailsToggle, Eng, LineItem, Sheet, nextLabel, stepNumber } from '../kit'
 import { PLAN_DETAILS_ID } from '../../viz/planning/planningView'
+import { usePhone } from '../kit/useMedia'
+import { PhoneNext, PhoneSplit } from './plan/PhoneSplit'
 
 const ControlRoom = lazy(() => import('../../scene/ControlRoom').then((m) => ({ default: m.ControlRoom })))
 
@@ -66,6 +68,7 @@ function SegmentedOption({
   onPick,
   onHover,
   onFocusField,
+  phone,
 }: {
   v: number
   active: boolean
@@ -77,19 +80,24 @@ function SegmentedOption({
   onPick: (v: number) => void
   onHover: (v: number | null) => void
   onFocusField?: (f: ControlFocus) => void
+  /** On a phone a swipe along the page scrolls it: the pick is a tap, not a drag */
+  phone: boolean
 }) {
-  const dragProps = useDragPart({
-    field: field === 'test' ? 'planning-test' : 'planning-reserve',
-    value: String(v),
-    label: field === 'test' ? `Test · ${unit(v)}` : `Reserve · ${unit(v)}`,
-    patch: {
-      planning:
-        field === 'test'
-          ? { ...planning, testTurns: v }
-          : { ...planning, reservePercent: v },
+  const dragProps = useDragPart(
+    {
+      field: field === 'test' ? 'planning-test' : 'planning-reserve',
+      value: String(v),
+      label: field === 'test' ? `Test · ${unit(v)}` : `Reserve · ${unit(v)}`,
+      patch: {
+        planning:
+          field === 'test'
+            ? { ...planning, testTurns: v }
+            : { ...planning, reservePercent: v },
+      },
+      sound: 'sfx.snap',
     },
-    sound: 'sfx.snap',
-  })
+    { disabled: phone },
+  )
   return (
     <button
       {...dragProps}
@@ -108,7 +116,10 @@ function SegmentedOption({
         if (!useDragStore.getState().held) onHover(null)
         onFocusField?.(null)
       }}
-      className={`flex min-w-[3.25rem] cursor-grab flex-col items-center border-r border-rule px-2.5 py-1.5 last:border-r-0 active:cursor-grabbing focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-kapton ${
+      style={phone ? { touchAction: 'manipulation' } : dragProps.style}
+      className={`flex min-w-[3.25rem] cursor-grab flex-col items-center justify-center border-r border-rule px-2.5 py-1.5 last:border-r-0 active:cursor-grabbing focus:outline-none ${
+        phone ? 'min-h-12 min-w-0 flex-1 px-1' : ''
+      } focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-kapton ${
         active ? 'bg-kapton text-kapton-ink' : 'text-paper-dim hover:bg-ink-3 hover:text-paper'
       }`}
     >
@@ -140,6 +151,7 @@ function Segmented({
   onFocusField,
   field,
   ariaLabel,
+  phone = false,
 }: {
   options: number[]
   current: number
@@ -152,12 +164,13 @@ function Segmented({
   onFocusField?: (f: ControlFocus) => void
   field: 'test' | 'reserve'
   ariaLabel: string
+  phone?: boolean
 }) {
   return (
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex w-fit border border-rule-strong"
+      className={`flex border border-rule-strong ${phone ? 'w-full' : 'w-fit'}`}
       onMouseLeave={() => {
         if (!useDragStore.getState().held) onHover(null)
       }}
@@ -175,6 +188,7 @@ function Segmented({
           onPick={onPick}
           onHover={onHover}
           onFocusField={onFocusField}
+          phone={phone}
         />
       ))}
     </div>
@@ -185,6 +199,7 @@ const N = stepNumber('planning')
 
 /** The schedule and the money, as two ruled drop zones: magnetic schedule wall and sealed reserve box. */
 function ScheduleAndReserveVisuals({ testMonths, compact = false }: { testMonths: number; compact?: boolean }) {
+  const phone = usePhone()
   const design = useGameStore((s) => s.design)
   const updateDesign = useGameStore((s) => s.updateDesign)
   const { budgets, previewBudgets, previewPatch } = useDesignPreview()
@@ -213,7 +228,7 @@ function ScheduleAndReserveVisuals({ testMonths, compact = false }: { testMonths
   })
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className={`grid gap-3 ${phone ? '' : 'md:grid-cols-2'}`}>
       <style>{`@keyframes ride-depart { 0% { transform: translateX(0); opacity: 1 } 100% { transform: translateX(18px); opacity: 0.25 } }`}</style>
       <div
         {...scheduleDrop.handlers}
@@ -326,6 +341,7 @@ function ScheduleAndReserveVisuals({ testMonths, compact = false }: { testMonths
  * room, and kept for keyboard and screen-reader users (visually hidden) when there is.
  */
 function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: ControlFocus) => void }) {
+  const phone = usePhone()
   const design = useGameStore((s) => s.design)
   const updateDesign = useGameStore((s) => s.updateDesign)
   const getBudgets = useGameStore((s) => s.getBudgets)
@@ -339,9 +355,9 @@ function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: C
   useEffect(() => () => setPreviewPatch(null), [setPreviewPatch])
 
   return (
-    <div className={hidden ? 'sr-only' : 'mx-auto max-w-3xl space-y-4'}>
+    <div className={hidden ? 'sr-only' : `mx-auto max-w-3xl ${phone ? 'space-y-3' : 'space-y-4'}`}>
       <Eng as="div" className="block">
-        <Sheet tone="flat" className="p-4">
+        <Sheet tone="flat" className={phone ? 'p-3' : 'p-4'}>
           <LineItem n={`${N}.1`} label="Build time" aside={`${budgets.buildEffort} effort pts = ${budgets.buildTurns} months`} />
           <p className="mt-2 text-sm text-paper-dim">
             Set by what you build: {budgets.buildEffort} effort points = {budgets.buildTurns} months. Simpler parts build faster.
@@ -350,12 +366,12 @@ function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: C
       </Eng>
 
       {!hidden && (
-        <Details id={PLAN_DETAILS_ID} panelClassName="pt-3">
+        <Details id={PLAN_DETAILS_ID} className={phone ? '[&_.fp-details-toggle]:min-h-10' : ''} panelClassName="pt-3">
           <ScheduleAndReserveVisuals testMonths={p.testTurns} />
         </Details>
       )}
 
-      <Sheet className="p-5">
+      <Sheet className={phone ? 'p-3.5' : 'p-5'}>
         <LineItem n={`${N}.4`} label={<label htmlFor="planning-test">Test time</label>} aside={<Eng>0.4 M per test month</Eng>} />
         <p className="mt-2 text-sm text-paper-dim">Testing finds faults on the ground, where they are cheap to fix. It costs time before the ride.</p>
         <input
@@ -374,6 +390,7 @@ function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: C
           <div className="mt-3">
             <Segmented
               field="test"
+              phone={phone}
               ariaLabel="Test months"
               options={TEST_MONTH_OPTIONS}
               unit={(v) => `${v} mo`}
@@ -389,7 +406,7 @@ function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: C
         <OddsRow byValue={odds?.test} current={p.testTurns} label={(v) => `${v} test month${v === 1 ? '' : 's'}`} />
       </Sheet>
 
-      <Sheet className="p-5">
+      <Sheet className={phone ? 'p-3.5' : 'p-5'}>
         <LineItem
           n={`${N}.5`}
           label={<label htmlFor="planning-reserve">Budget reserve</label>}
@@ -415,6 +432,7 @@ function PlanningControls({ hidden, onFocus }: { hidden: boolean; onFocus: (f: C
           <div className="mt-3">
             <Segmented
               field="reserve"
+              phone={phone}
               ariaLabel="Budget reserve"
               options={RESERVE_OPTIONS}
               unit={(v) => `${v}%`}
@@ -502,6 +520,8 @@ function StepButtons({ overlay, rowRef }: { overlay: boolean; rowRef?: RefObject
 }
 
 export function PlanningScreen() {
+  const phone = usePhone()
+  const setDesignStep = useGameStore((s) => s.setDesignStep)
   // The 3D room starts only in a browser with WebGL; server rendering and tests take the plain path
   const [room, setRoom] = useState(canUseWebGL)
   const [focus, setFocus] = useState<ControlFocus>(null)
@@ -516,14 +536,33 @@ export function PlanningScreen() {
     const ro = new ResizeObserver(measure)
     ro.observe(row)
     return () => ro.disconnect()
-  }, [room])
+  }, [room, phone])
 
   if (!room)
     return (
-      <div className="h-full overflow-auto p-4">
+      <div className="h-full overflow-auto p-4 max-sm:p-3">
         <PlanningControls hidden={false} onFocus={() => {}} />
         <StepButtons overlay={false} />
       </div>
+    )
+
+  // A phone: the room is a picture on top (or on the left, on its side) and the controls scroll under it,
+  // with the way on always in reach. The desk's own knob and fader still turn there, but the
+  // pick buttons below are the controls that are easy to hit.
+  if (phone)
+    return (
+      <PhoneSplit
+        view={
+          <RoomBoundary onError={() => setRoom(false)}>
+            <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Opening mission control…</div>}>
+              <ControlRoom focus={focus} />
+            </Suspense>
+          </RoomBoundary>
+        }
+        next={<PhoneNext label={nextLabel('planning')} onClick={() => setDesignStep('instruments')} />}
+      >
+        <PlanningControls hidden={false} onFocus={setFocus} />
+      </PhoneSplit>
     )
 
   return (

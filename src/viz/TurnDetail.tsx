@@ -44,7 +44,7 @@ function Stat({ label, value, tone = 'text-paper' }: { label: string; value: str
 /** One month of the flight as a log entry: the timestamp, the readings, then each note and event as a tagged line */
 export function TurnDetail({ log }: TurnDetailProps) {
   return (
-    <article className="fp-sheet p-4" data-tone="raised">
+    <article className="fp-sheet p-4 max-sm:p-3" data-tone="raised">
       <header className="flex items-baseline justify-between gap-3 border-b border-rule-strong pb-1.5">
         <div className="fp-data text-base font-semibold text-kapton">
           MONTH {String(log.turn).padStart(2, '0')}

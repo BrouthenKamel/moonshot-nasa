@@ -21,7 +21,7 @@ export function FixAction({ cause, onBefore, className = 'fp-btn-primary' }: { c
   const fix = streak >= 3 && !changes ? autoFix(design, cause) : null
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 max-sm:items-stretch">
       <button
         type="button"
         data-testid="fix-button"
@@ -31,7 +31,7 @@ export function FixAction({ cause, onBefore, className = 'fp-btn-primary' }: { c
           if (hinted) setFixHint({ step: cause.step, decision: cause.decision, why: cause.why })
           reviseAt(cause.step)
         }}
-        className={`${className} shrink-0 ${hinted ? 'animate-pulse ring-2 ring-kapton ring-offset-2 ring-offset-ink-2' : ''}`}
+        className={`${className} shrink-0 max-sm:justify-center max-sm:py-3 ${hinted ? 'animate-pulse ring-2 ring-kapton ring-offset-2 ring-offset-ink-2' : ''}`}
         aria-label={`Fix ${cause.decision} at the ${cause.buildingName}`}
       >
         {fixLabel(cause)}
@@ -44,7 +44,7 @@ export function FixAction({ cause, onBefore, className = 'fp-btn-primary' }: { c
             updateDesign(fix.patch)
             setChanges(fix.changes)
           }}
-          className="fp-btn-secondary"
+          className="fp-btn-secondary max-sm:justify-center max-sm:py-3"
         >
           Let me set it for you
         </button>
@@ -64,7 +64,7 @@ export function FixAction({ cause, onBefore, className = 'fp-btn-primary' }: { c
               onBefore?.()
               reviseAt('go-nogo')
             }}
-            className="fp-btn-primary"
+            className="fp-btn-primary max-sm:w-full max-sm:justify-center max-sm:py-3"
           >
             Relaunch: check and go
           </button>

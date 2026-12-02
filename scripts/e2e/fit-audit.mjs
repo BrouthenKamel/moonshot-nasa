@@ -253,7 +253,7 @@ const SCREENS = [
   ...STEPS.flatMap((step) => [
     { id: `design-${step}`, go: (page) => stores(page, `s.game.getState().setDesignStep(a); s.game.getState().setScreen('design')`, step) },
     ...(step === 'ride'
-      ? [{ id: 'design-ride-transfer', go: (page) => page.getByRole('button', { name: /plan the transfer/i }).first().click() }]
+      ? [{ id: 'design-ride-transfer', go: (page) => page.getByRole('button', { name: /next: transfer/i }).first().click() }]
       : []),
   ]),
   {
@@ -387,12 +387,12 @@ const SCREENS = [
 
 /**
  * `--set craft`: the Craft step and leaving it (the craft carried into the rocket, then the rocket
- * explained), screenshotted through the carry. Needs a branch with the carry (data-testid craft-next).
+ * explained), screenshotted through the carry. Needs a branch with the carry (data-testid craft-rocket-view).
  */
 const CRAFT = [
   ...SCREENS.slice(0, 3),
   { id: 'design-spacecraft', go: (page) => stores(page, `s.game.getState().setDesignStep('spacecraft'); s.game.getState().setScreen('design')`), wait: 4000 },
-  { id: 'craft-carry-early', go: (page) => page.getByTestId('craft-next').click(), wait: 1500 },
+  { id: 'craft-carry-early', go: (page) => page.getByTestId('craft-rocket-view').first().click(), wait: 1500 },
   { id: 'craft-carry-mid', go: () => {}, wait: 3000 },
   { id: 'craft-carry-late', go: () => {}, wait: 3000 },
   { id: 'craft-explainer', go: (page) => page.getByTestId('explainer-next').waitFor({ timeout: 90_000 }), wait: 2500 },

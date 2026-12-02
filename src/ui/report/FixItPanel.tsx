@@ -17,7 +17,7 @@ export function FixItPanel({ report }: { report: Report }) {
   if (causes.length === 0) return null
 
   return (
-    <Sheet as="section" aria-labelledby="fixit-title" className="border-t-2 border-t-kapton p-5">
+    <Sheet as="section" aria-labelledby="fixit-title" className="border-t-2 border-t-kapton p-5 max-sm:p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="fp-label text-kapton">Engineering Action Order</div>
@@ -37,7 +37,8 @@ export function FixItPanel({ report }: { report: Report }) {
       <ol className="mt-3 space-y-3">
         {causes.map((c, i) => (
           <li key={c.step} className="border-b border-rule pb-3 last:border-b-0">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            {/* Phones: the text takes the full width and the button sits under it, full width */}
+            <div className="flex flex-wrap items-start justify-between gap-3 max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-2">
                   <span className="fp-data text-[11px] text-kapton">{String(i + 1).padStart(2, '0')}</span>
@@ -67,7 +68,7 @@ export function RelaunchButton({ report }: { report: Report }) {
     <button
       type="button"
       onClick={() => reviseAt(first?.step ?? 'brief')}
-      className="fp-btn-secondary flex-1 justify-center py-3 text-sm"
+      className="fp-btn-secondary flex-1 justify-center py-3 text-sm max-sm:col-span-2"
       title={first ? `Keeps your design and opens the ${first.buildingName} (${STEP_NAMES[first.step]})` : 'Keeps your design'}
     >
       Relaunch with changes

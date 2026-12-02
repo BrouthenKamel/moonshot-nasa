@@ -20,6 +20,9 @@ const COMPACT = [
   'motion-reduce:[&_button]:!translate-y-0 motion-reduce:[&_img]:!scale-100 motion-reduce:[&_img]:!transition-none',
 ].join(' ')
 
+/** On a phone the card text is a size up (11.5 px) and the card keeps its width */
+const ROOMY = ['[&_.font-sans.font-bold]:!text-[11.5px]', '[&_dd]:!text-[11.5px]'].join(' ')
+
 interface TrayCardProps {
   group: TrayKey
   option: TrayOption
@@ -32,10 +35,12 @@ interface TrayCardProps {
   /** Pointer over the card: the tray plays the hover sound and shows the part */
   onHover: () => void
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void
+  /** A phone: larger text */
+  roomy?: boolean
 }
 
 /** One Factory part as a compact portrait card, a radio in its bin. The tray plays its sounds (sounds={false} here). */
-export function TrayCard({ group, option, selected, tabIndex, buttonRef, onPick, onActive, onHover, onKeyDown }: TrayCardProps) {
+export function TrayCard({ group, option, selected, tabIndex, buttonRef, onPick, onActive, onHover, onKeyDown, roomy = false }: TrayCardProps) {
   const lastRefusal = useDragStore((s) => s.lastRefusal)
   const [bouncing, setBouncing] = useState(false)
   useEffect(() => {
@@ -46,7 +51,7 @@ export function TrayCard({ group, option, selected, tabIndex, buttonRef, onPick,
   }, [lastRefusal, group, option.id])
 
   return (
-    <div className={`${COMPACT}${bouncing ? ' bounce-back' : ''}`} title={`${option.short}: ${allStats(group, option)}`}>
+    <div className={`${COMPACT}${roomy ? ` ${ROOMY}` : ''}${bouncing ? ' bounce-back' : ''}`} title={`${option.short}: ${allStats(group, option)}`}>
       <ChoiceCard
         id={option.id}
         title={option.short}

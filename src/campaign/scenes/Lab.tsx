@@ -15,7 +15,7 @@ export function CampaignLab() {
   const which = q.get('campaignlab')
   const onDone = () => setDone(true)
   return (
-    <main className="h-screen bg-ink-0 text-paper">
+    <main className="h-dvh bg-ink-0 text-paper">
       {done ? (
         <button
           type="button"

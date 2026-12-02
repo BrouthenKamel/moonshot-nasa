@@ -202,10 +202,12 @@ export function FlightControls({ compact = false, monthPlan = true }: { compact?
 
   if (!simState) return null
   const pad = compact ? 'py-2' : 'py-3'
+  // A finger: at least 44 px tall on a phone and on any touch screen
+  const finger = 'max-sm:min-h-11 touch:min-h-11'
 
   if (isSimComplete(simState)) {
     return (
-      <button type="button" onClick={() => showReport()} className={`fp-btn-primary w-full justify-center ${pad}`}>
+      <button type="button" onClick={() => showReport()} className={`fp-btn-primary w-full justify-center ${pad} ${finger}`}>
         See report
       </button>
     )
@@ -214,12 +216,12 @@ export function FlightControls({ compact = false, monthPlan = true }: { compact?
   return (
     <div>
       {monthPlan && simState.phase === 'orbit' && <ThisMonth simState={simState} compact={compact} />}
-      <div className="flex flex-wrap items-stretch gap-2">
+      <div className="flex flex-wrap items-stretch gap-2 max-sm:flex-col">
         <button
           type="button"
           onClick={() => advanceTurn()}
           disabled={autoFly}
-          className={`fp-btn-primary flex-1 justify-center whitespace-nowrap ${pad}`}
+          className={`fp-btn-primary flex-1 justify-center whitespace-nowrap ${pad} ${finger}`}
         >
           Advance one month
         </button>
@@ -228,7 +230,7 @@ export function FlightControls({ compact = false, monthPlan = true }: { compact?
           onClick={() => (autoFly ? useGameStore.getState().stopAutoFly() : skipPhase())}
           aria-pressed={autoFly}
           title="Jump to the end of this phase. An event card still stops the flight for your answer."
-          className={`fp-btn-secondary flex-1 justify-center whitespace-nowrap ${pad}`}
+          className={`fp-btn-secondary flex-1 justify-center whitespace-nowrap max-sm:bg-ink-1/90 ${pad} ${finger} max-sm:whitespace-normal max-sm:text-center`}
         >
           {autoFly ? 'Pause' : skipLabel(simState.phase)}
         </button>

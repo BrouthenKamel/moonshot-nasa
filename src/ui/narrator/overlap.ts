@@ -8,6 +8,8 @@ export interface Box {
   top: number
   right: number
   bottom: number
+  /** A button, link or field (a tap lands on it), as opposed to a run of text */
+  control?: boolean
 }
 
 /** Boxes smaller than this are not content (screen-reader-only text is clipped to 1px) */
@@ -51,7 +53,7 @@ export function* pageContent(exclude: Element | null): Generator<Box> {
   for (const el of Array.from(document.querySelectorAll(CONTROLS))) {
     if (exclude && exclude.contains(el)) continue
     const r = el.getBoundingClientRect()
-    yield { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+    yield { left: r.left, top: r.top, right: r.right, bottom: r.bottom, control: true }
   }
 }
 
@@ -71,4 +73,50 @@ export function quietCorner(content: Box[], view: { width: number; height: numbe
   ]
   for (const [corner, box] of spots) if (!coversContent(box, content)) return corner
   return 'bl'
+}
+
+/** A free place for a small icon, as the icon's top-left pixel position in the window */
+export interface Spot {
+  left: number
+  top: number
+}
+
+/**
+ * Phones: where the folded icon can sit with the least on top of it. Corners first (bottom-right,
+ * bottom-left, top-right, top-left: a thumb reaches the bottom ones), then a walk up the right and
+ * the left edge. Takes the first spot with nothing under it; when every spot is busy, the one with
+ * the fewest text runs and controls under it (never nothing at all).
+ */
+export function quietSpot(content: Box[], view: { width: number; height: number }, size: number, margin = 6): Spot {
+  const { width: w, height: h } = view
+  const right = Math.max(margin, w - margin - size)
+  const bottom = Math.max(margin, h - margin - size)
+  const candidates: Spot[] = [
+    { left: right, top: bottom },
+    { left: margin, top: bottom },
+    { left: right, top: margin },
+    { left: margin, top: margin },
+  ]
+  const step = Math.max(8, Math.round(size / 2))
+  for (let top = bottom - step; top > margin; top -= step) candidates.push({ left: right, top })
+  for (let top = bottom - step; top > margin; top -= step) candidates.push({ left: margin, top })
+  let best = candidates[0]
+  let bestCost = Infinity
+  for (const c of candidates) {
+    const box = { left: c.left, top: c.top, right: c.left + size, bottom: c.top + size }
+    let cost = 0
+    for (const b of content) {
+      if (b.right - b.left < MIN_SIDE || b.bottom - b.top < MIN_SIDE) continue
+      if (!boxesOverlap(box, b)) continue
+      const w = Math.min(box.right, b.right) - Math.max(box.left, b.left)
+      const h = Math.min(box.bottom, b.bottom) - Math.max(box.top, b.top)
+      cost += w * h * (b.control ? 4 : 1)
+    }
+    if (cost === 0) return c
+    if (cost < bestCost) {
+      best = c
+      bestCost = cost
+    }
+  }
+  return best
 }

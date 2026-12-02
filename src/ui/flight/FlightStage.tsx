@@ -21,6 +21,8 @@ import { prefersReducedMotion, useGraphics } from '../../scene/space/quality'
 import { Eng, Flap } from '../kit'
 import { EventCard, useShowPlaying } from './EventCard'
 import { FlightControls } from './FlightControls'
+import { BodyPortal } from './BodyPortal'
+import { useMatchMedia, WIDE_QUERY } from './useMatchMedia'
 import { FirstMappingPass } from '../../minigames/iceMapper'
 import { liftoffReached } from './launchOrder'
 import { campaignCoversFlight, clearLaunchDayPending, markLaunchDayPending, resumeLaunchDay } from './launchDayPending'
@@ -405,7 +407,7 @@ function FlightAlertBanner({ sim }: { sim: SimState }) {
           type="button"
           onClick={() => setDismissedKey(alert.key)}
           aria-label="Dismiss telemetry alert"
-          className="fp-btn-ghost px-1.5 py-0.5"
+          className="fp-btn-ghost px-1.5 py-0.5 touch:min-h-10 touch:min-w-10 touch:justify-center"
         >
           ✕
         </button>
@@ -496,7 +498,7 @@ function Segmented<T extends string>({
           role="radio"
           aria-checked={value === id}
           onClick={() => onChange(id)}
-          className={`fp-btn-ghost flex-1 justify-center rounded-none border-b-2 ${i > 0 ? 'border-l border-l-rule' : ''} ${
+          className={`fp-btn-ghost flex-1 justify-center rounded-none border-b-2 touch:min-h-10 max-sm:min-h-10 ${i > 0 ? 'border-l border-l-rule' : ''} ${
             value === id ? 'border-b-kapton text-paper' : 'border-b-transparent'
           }`}
         >
@@ -554,8 +556,8 @@ function CaptureBurnWatch({ phase }: { phase: SimState['phase'] }) {
           }}
         />
       )}
-      <div className="absolute inset-x-0 bottom-[5.25rem] flex justify-center">
-        <div className="flex items-center gap-2 border border-kapton bg-ink-1/90 px-3 py-1 fp-label text-kapton">
+      <div className="absolute inset-x-0 bottom-[5.25rem] flex justify-center max-sm:bottom-[7.25rem]">
+        <div className="flex items-center gap-2 border border-kapton bg-ink-1/90 px-3 py-1 fp-label text-kapton max-sm:mx-3 max-sm:text-[0.62rem]">
           <span aria-hidden="true" className="h-1.5 w-1.5 bg-kapton" />
           <span>LOI capture burn · telemetry live</span>
         </div>
@@ -602,11 +604,11 @@ function SpaceBar({ sim, shot, monthFraction }: { sim: SimState; shot: FlightSho
         ? `In lunar orbit · ice ${Math.round(shot.coverage * 100)}% mapped`
         : '')
   return (
-    <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3">
-      <button type="button" onClick={() => setView('island')} className="fp-btn-secondary pointer-events-auto bg-ink-1">
+    <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
+      <button type="button" onClick={() => setView('island')} className="fp-btn-secondary pointer-events-auto bg-ink-1 max-sm:self-start max-sm:min-h-10 touch:min-h-10">
         ← Back to agency
       </button>
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="flex flex-col items-center gap-1.5 max-sm:items-stretch">
         <div
           data-testid="capcom-cams"
           data-active-cam={camera}
@@ -617,10 +619,10 @@ function SpaceBar({ sim, shot, monthFraction }: { sim: SimState; shot: FlightSho
             title="Live camera feed"
             className="h-2 w-2 shrink-0 border border-kapton bg-kapton"
           />
-          <Segmented label="Camera" options={CAMERAS} value={camera} onChange={setCamera} className="min-w-[22rem]" />
+          <Segmented label="Camera" options={CAMERAS} value={camera} onChange={setCamera} className="min-w-[22rem] max-sm:min-w-0 max-sm:flex-1 short:min-w-[22rem]" />
         </div>
         {caption && (
-          <div className="border border-rule bg-ink-1 px-3 py-1 fp-data text-xs text-paper">
+          <div className="border border-rule bg-ink-1 px-3 py-1 fp-data text-xs text-paper max-sm:text-center max-sm:text-[11px]">
             {shot.stage === 'orbit' ? (
               <>
                 In lunar orbit · ice <span className="text-ice">{Math.round(shot.coverage * 100)}%</span> mapped
@@ -630,10 +632,13 @@ function SpaceBar({ sim, shot, monthFraction }: { sim: SimState; shot: FlightSho
             )}
           </div>
         )}
-        <div className="fp-label text-[0.6rem] text-paper-dim">Drag to look around · scroll to zoom</div>
+        <div className="fp-label text-[0.6rem] text-paper-dim max-sm:text-center short:hidden">
+          <span className="touch:hidden">Drag to look around · scroll to zoom</span>
+          <span className="hidden touch:inline">Drag to look around · pinch to zoom</span>
+        </div>
       </div>
       {/* Keeps the camera switch centred */}
-      <div className="fp-btn-secondary invisible" aria-hidden>
+      <div className="fp-btn-secondary invisible max-sm:hidden" aria-hidden>
         ← Back to agency
       </div>
     </div>
@@ -713,6 +718,7 @@ export function FlightStage({ sim, island }: { sim: SimState; island: ReactNode 
     [sim, terminal, monthFraction],
   )
   const showSpace = useSpaceShowing(sim)
+  const wide = useMatchMedia(WIDE_QUERY)
   // Between the side panels on wide screens (agency view): left panel 18rem, right panel 20rem
   const between = 'lg:left-[19.5rem] lg:right-[21.5rem]'
 
@@ -735,7 +741,7 @@ export function FlightStage({ sim, island }: { sim: SimState; island: ReactNode 
       {showSpace ? (
         <SpaceBar sim={sim} shot={shot} monthFraction={monthFraction} />
       ) : (
-        <div className={`pointer-events-none absolute inset-x-3 ${between} top-3 z-10 flex flex-col items-center gap-2`}>
+        <div className={`pointer-events-none absolute inset-x-3 ${between} top-3 z-10 flex flex-col items-center gap-2 max-lg:top-16`}>
           <FlightAlertBanner sim={sim} />
         </div>
       )}
@@ -752,15 +758,18 @@ export function FlightStage({ sim, island }: { sim: SimState; island: ReactNode 
         </ViewBoundary>
       )}
       {sim.pendingDecision && !showPlaying && (
-        // Scrolls when the card is taller than the view (the base's map box is 60vh on small windows):
-        // centred with my-auto, not items-center, so the top of a tall card is never cut off
-        <div className="absolute inset-0 z-20 flex justify-center overflow-y-auto overscroll-contain bg-ink-0/70 p-4">
-          <div className="my-auto w-[min(100%,560px)]">
-            <EventCard />
+        // Scrolls when the card is taller than the view: centred with my-auto, not items-center, so the top
+        // of a tall card is never cut off. Below the desktop layout it takes the whole screen (above the news
+        // button), drawn on the page itself so the side panel's box cannot cut it off.
+        <BodyPortal when={!wide}>
+          <div className="absolute inset-0 z-20 flex justify-center overflow-y-auto overscroll-contain bg-ink-0/70 p-4 max-lg:fixed max-lg:z-[35] max-sm:p-2.5">
+            <div className="my-auto w-[min(100%,560px)]">
+              <EventCard />
+            </div>
           </div>
-        </div>
+        </BodyPortal>
       )}
-      <div className={`pointer-events-none absolute inset-x-3 ${showSpace ? '' : between} bottom-10 z-10 flex flex-col items-center gap-2`}>
+      <div className={`pointer-events-none absolute inset-x-3 ${showSpace ? '' : between} bottom-10 z-10 flex flex-col items-center gap-2 max-lg:bottom-3`}>
         <div className="pointer-events-auto w-[min(100%,540px)]">
           <FlightControls compact monthPlan={false} />
         </div>

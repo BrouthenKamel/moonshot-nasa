@@ -4,6 +4,7 @@ import { useUiStore } from '../../state/uiStore'
 import { getOrbitById, polarOrbitId, polarOrbitKm } from '../../data/orbits'
 import { canUseWebGL } from '../../scene/webgl'
 import { Details } from '../kit'
+import { usePhone } from '../kit/useMedia'
 import { nextLabel, stepTitle } from '../kit/stepNumbers'
 import { COVERAGE_TARGET } from '../../sim/evaluate'
 import { ORBIT_MAX_KM, ORBIT_MIN_KM, kmAt, orbitPlan, positionOf, type OrbitPlan } from '../../viz/orbit/orbitPlan'
@@ -22,6 +23,7 @@ import {
   PlanVSlider,
   type Tone,
 } from './plan/PlanPanel'
+import { PhoneNext, PhoneSplit } from './plan/PhoneSplit'
 
 const OrbitPlannerScene = lazy(() =>
   import('../../scene/orbitPlanner/OrbitPlannerScene').then((m) => ({ default: m.OrbitPlannerScene }))
@@ -50,6 +52,14 @@ const MISSION_TICKS = [
 
 /** Room on the right the slider and the dashboard take, with their margins */
 const RIGHT_PX = PANEL_PX + SLIDER_PX + 40
+/** On a phone only the slider sits over the picture (the dashboard is the column under it) */
+const PHONE_RIGHT_PX = SLIDER_PX + 12
+
+/** Next: the ride. The launch view of the Ride step comes first. */
+function goToRide() {
+  useUiStore.getState().setRideView('launch')
+  useGameStore.getState().setDesignStep('ride')
+}
 
 const fmtKm = (km: number) => km.toLocaleString('en-US')
 
@@ -73,13 +83,14 @@ function iceNote(p: OrbitPlan): { text: string; tone: Tone } {
       : { text: `Too high: the ice signal is lost this far above ${p.iceLimitKm} km.`, tone: 'red' }
 }
 
-function OrbitDashboard({ plan }: { plan: OrbitPlan }) {
+/** `fill`: a phone's column (full width, no panel scroll); `nav` is false where the screen has its own way on */
+function OrbitDashboard({ plan, fill = false, nav = true }: { plan: OrbitPlan; fill?: boolean; nav?: boolean }) {
   const ice = iceNote(plan)
   const iceTone: Tone = plan.iceMapped >= GOAL ? 'green' : plan.iceMapped >= GOAL / 2 ? 'yellow' : 'red'
   const fuelTone: Tone = plan.capture === null || plan.capture > plan.tank ? 'red' : plan.capture > plan.tank * 0.85 ? 'yellow' : 'green'
   const holdTone: Tone = plan.monthsHeld >= 12 ? 'green' : plan.monthsHeld >= 6 ? 'yellow' : 'red'
   return (
-    <PlanPanel>
+    <PlanPanel fill={fill}>
       <PlanHeadline kicker={stepTitle('orbit')} value={fmtKm(plan.km)} unit="km" line={heightLine(plan)} />
       <PlanNote tone={ice.tone}>{ice.text}</PlanNote>
       <PlanMeter label="Ice mapped in 12 months" pct={plan.iceMapped} tone={iceTone} goal={GOAL / 100} />
@@ -114,15 +125,7 @@ function OrbitDashboard({ plan }: { plan: OrbitPlan }) {
       </Details>
       <PlanChecks checks={plan.checks} />
       <PlanOdds />
-      <PlanNav
-        next={{
-          label: nextLabel('orbit'),
-          to: () => {
-            useUiStore.getState().setRideView('launch')
-            useGameStore.getState().setDesignStep('ride')
-          },
-        }}
-      />
+      {nav && <PlanNav next={{ label: nextLabel('orbit'), to: goToRide }} />}
     </PlanPanel>
   )
 }
@@ -141,6 +144,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 }
 
 export function OrbitScreen() {
+  const phone = usePhone()
   const design = useGameStore((s) => s.design)
   const difficulty = useGameStore((s) => s.difficulty)
   const updateDesign = useGameStore((s) => s.updateDesign)
@@ -170,7 +174,13 @@ export function OrbitScreen() {
   )
 
   if (!webgl)
-    return (
+    return phone ? (
+      // No picture: the slider (its marks reach out to its left) above the dashboard
+      <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
+        <div className="flex h-72 shrink-0 justify-center pl-28">{slider}</div>
+        <OrbitDashboard plan={plan} fill />
+      </div>
+    ) : (
       <div className="flex h-full justify-center gap-3 overflow-auto p-4">
         {slider}
         <OrbitDashboard plan={plan} />
@@ -178,6 +188,30 @@ export function OrbitScreen() {
     )
 
   const iceOk = plan.iceLimitKm !== null && plan.km <= plan.iceLimitKm
+
+  // A phone: the Moon and its orbit on top with the slider along their right edge, the dashboard in a
+  // column under them, and the way on at the foot
+  if (phone)
+    return (
+      <PhoneSplit
+        viewShare={42}
+        view={
+          <>
+            <div className="absolute inset-0 bg-black">
+              <SceneBoundary onError={() => setWebgl(false)}>
+                <Suspense fallback={<div className="flex h-full items-center justify-center text-paper-faint">Finding the Moon…</div>}>
+                  <OrbitPlannerScene design={design} km={plan.km} farKm={plan.farKm} ice={plan.iceMapped / 100} iceOk={iceOk} rightPx={PHONE_RIGHT_PX} />
+                </Suspense>
+              </SceneBoundary>
+            </div>
+            <div className="pointer-events-none absolute inset-y-1 right-1">{slider}</div>
+          </>
+        }
+        next={<PhoneNext label={nextLabel('orbit')} onClick={goToRide} />}
+      >
+        <OrbitDashboard plan={plan} fill nav={false} />
+      </PhoneSplit>
+    )
   return (
     <div className="relative h-full min-h-[480px] w-full overflow-hidden bg-black">
       <SceneBoundary onError={() => setWebgl(false)}>

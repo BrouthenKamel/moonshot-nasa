@@ -31,6 +31,7 @@ export function ResourceStrip() {
     if (blockers.length > 0) {
       return {
         label: `${blockers.length} BLOCKER${blockers.length > 1 ? 'S' : ''}`,
+        short: `${blockers.length} NO-GO`,
         tone: 'bg-nogo/20 text-nogo border-nogo/60',
         dot: 'bg-nogo animate-pulse',
       }
@@ -38,12 +39,14 @@ export function ResourceStrip() {
     if (warnings.length > 0) {
       return {
         label: `${warnings.length} RISK${warnings.length > 1 ? 'S' : ''}`,
+        short: `${warnings.length} RISK${warnings.length > 1 ? 'S' : ''}`,
         tone: 'bg-caution/20 text-caution border-caution/60',
         dot: 'bg-caution',
       }
     }
     return {
       label: 'ALL SYSTEMS GO',
+      short: 'ALL GO',
       tone: 'bg-go/20 text-go border-go/60',
       dot: 'bg-go',
     }
@@ -63,17 +66,19 @@ export function ResourceStrip() {
             setDesignStep(firstFix)
           }}
           title={`${fixHint}. Click to go there.`}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm hover:brightness-125 ${statusVerdict.tone}`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-10 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm hover:brightness-125 ${statusVerdict.tone}`}
         >
           <span className={`h-2 w-2 rounded-full ${statusVerdict.dot}`} />
-          <span>{statusVerdict.label}</span>
+          <span className="max-sm:hidden short:hidden">{statusVerdict.label}</span>
+          <span className="sm:hidden short:inline!">{statusVerdict.short}</span>
         </button>
       ) : (
         <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm ${statusVerdict.tone}`}
+          className={`flex items-center gap-1.5 px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] max-sm:min-h-10 whitespace-nowrap rounded-lg border font-mono text-xs font-bold tracking-wider shadow-sm ${statusVerdict.tone}`}
         >
           <span className={`h-2 w-2 rounded-full ${statusVerdict.dot}`} />
-          <span>{statusVerdict.label}</span>
+          <span className="max-sm:hidden short:hidden">{statusVerdict.label}</span>
+          <span className="sm:hidden short:inline!">{statusVerdict.short}</span>
         </div>
       )}
 

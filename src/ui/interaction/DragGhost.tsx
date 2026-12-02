@@ -15,7 +15,11 @@ export function DragGhost() {
   useEffect(() => {
     if (!held) return
     const place = () => {
-      if (ref.current) ref.current.style.transform = `translate(${dragPointer.x + 14}px, ${dragPointer.y + 10}px)`
+      if (!ref.current) return
+      // A finger covers what is next to it: on touch the tag rides above the fingertip, kept inside the window
+      const x = dragPointer.finger ? Math.min(Math.max(8, dragPointer.x - 24), window.innerWidth - 150) : dragPointer.x + 14
+      const y = dragPointer.finger ? Math.max(8, dragPointer.y - 64) : dragPointer.y + 10
+      ref.current.style.transform = `translate(${x}px, ${y}px)`
     }
     place()
     dragPointer.listeners.add(place)

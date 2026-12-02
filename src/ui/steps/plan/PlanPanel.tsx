@@ -18,11 +18,17 @@ const TONE_BG: Record<Tone, string> = { green: 'bg-go', yellow: 'bg-caution', re
 /** Width of the dashboard in pixels; the 3D views leave this much room on the right */
 export const PANEL_PX = 320
 
-export function PlanPanel({ children }: { children: ReactNode }) {
+/**
+ * `fill` is for a phone: the panel is as wide as its column, grows with its content (the column scrolls,
+ * not the panel) and shows its one- and two-line notes in full.
+ */
+export function PlanPanel({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
   return (
     <aside
-      style={{ width: PANEL_PX }}
-      className="hud-panel pointer-events-auto flex max-h-full flex-col gap-2 overflow-y-auto overscroll-contain rounded-xl p-3.5 text-paper"
+      style={fill ? undefined : { width: PANEL_PX }}
+      className={`hud-panel pointer-events-auto flex flex-col gap-2 rounded-xl p-3.5 text-paper ${
+        fill ? 'w-full min-w-0 [&_.line-clamp-2]:line-clamp-none' : 'max-h-full overflow-y-auto overscroll-contain'
+      }`}
     >
       {children}
     </aside>
@@ -163,7 +169,7 @@ export function PlanNav({
       )}
       <div className="flex gap-2 pt-1">
         {back && (
-          <button type="button" onClick={() => go(back.to)} className="tactical-btn-back flex-1 whitespace-nowrap bg-ink-1">
+          <button type="button" onClick={() => go(back.to)} className="tactical-btn-back flex-1 whitespace-nowrap bg-ink-1 max-sm:min-h-11">
             {back.label}
           </button>
         )}
@@ -172,7 +178,7 @@ export function PlanNav({
           disabled={!!next.blockedBy}
           title={next.blockedBy}
           onClick={() => go(next.to)}
-          className="tactical-btn-next flex-[2] whitespace-nowrap"
+          className="tactical-btn-next flex-[2] whitespace-nowrap max-sm:min-h-11"
         >
           {next.label}
         </button>
@@ -293,9 +299,9 @@ export function PlanVSlider({
             data-testid="slider-mark"
             onClick={() => onChange(Math.max(min, Math.min(1, m.at)))}
             style={{ top: `${(1 - m.at) * 100}%` }}
-            className="absolute right-1/2 mr-2.5 flex -translate-y-1/2 cursor-pointer items-center gap-1.5 text-right"
+            className="absolute right-1/2 mr-2.5 flex -translate-y-1/2 cursor-pointer items-center gap-1.5 text-right touch:py-2"
           >
-            <span className="w-[150px] rounded bg-ink-0/80 px-1.5 py-0.5 text-[0.66rem] leading-tight text-paper-dim hover:text-paper">
+            <span className="w-[150px] rounded bg-ink-0/80 px-1.5 py-0.5 text-[0.66rem] leading-tight text-paper-dim hover:text-paper max-sm:w-max short:w-max">
               {m.label}
             </span>
             <span aria-hidden className="h-px w-3 bg-kapton" />

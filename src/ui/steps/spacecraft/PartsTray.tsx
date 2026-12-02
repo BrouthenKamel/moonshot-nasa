@@ -21,17 +21,21 @@ interface PartsTrayProps {
   selected: Record<TrayKey, string>
   onPick: (key: TrayKey, id: string) => void
   onActive: (active: ActiveOption | null) => void
+  /** A phone: bins at a fixed card width, swiped sideways from bin to bin, larger card text */
+  compact?: boolean
 }
 
 /** Narrowest and widest a card may get; below the narrowest, the tray scrolls sideways */
 const CARD_MIN = 66
 const CARD_MAX = 124
+/** A card's width on a phone, where every bin keeps its cards this wide and the tray swipes */
+const CARD_PHONE = 88
 
 /**
  * The Factory's parts bins: five radio groups of portrait cards, one card per part, usable by
  * mouse, keyboard (arrow keys move and pick within a bin) and screen reader.
  */
-export function PartsTray({ groups, selected, onPick, onActive }: PartsTrayProps) {
+export function PartsTray({ groups, selected, onPick, onActive, compact = false }: PartsTrayProps) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
   const scroller = useRef<HTMLDivElement>(null)
   const edges = useScrollEdges(scroller)
@@ -72,13 +76,15 @@ export function PartsTray({ groups, selected, onPick, onActive }: PartsTrayProps
     <div className="relative">
       <div
         ref={scroller}
-        className="-mx-1 overflow-x-auto overscroll-x-contain px-1 pt-1.5 pb-1 [scrollbar-color:var(--color-rule-strong)_transparent] [scrollbar-width:thin]"
+        className={`-mx-1 overflow-x-auto overscroll-x-contain px-1 pt-1.5 pb-1 [scrollbar-color:var(--color-rule-strong)_transparent] [scrollbar-width:thin] ${
+          compact ? 'snap-x snap-proximity scroll-px-1' : ''
+        }`}
         onMouseLeave={clearHover}
         onBlurCapture={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) clearHover()
         }}
       >
-        <div className="flex w-full gap-2">
+        <div className={`flex gap-2 ${compact ? 'w-max' : 'w-full'}`}>
           {groups.map((g) => {
             const n = g.options.length
             return (
@@ -86,12 +92,16 @@ export function PartsTray({ groups, selected, onPick, onActive }: PartsTrayProps
                 key={g.key}
                 role="radiogroup"
                 aria-label={g.title}
-                className="relative min-w-0 border border-rule bg-ink-2 px-1.5 pt-1 pb-1.5"
-                style={{
-                  flex: `${n} ${n} 0`,
-                  minWidth: n * CARD_MIN + (n - 1) * 5 + 12,
-                  maxWidth: n * CARD_MAX + (n - 1) * 5 + 12,
-                }}
+                className={`relative min-w-0 border border-rule bg-ink-2 px-1.5 pt-1 pb-1.5 ${compact ? 'snap-start' : ''}`}
+                style={
+                  compact
+                    ? { flex: '0 0 auto', width: n * CARD_PHONE + (n - 1) * 5 + 12 }
+                    : {
+                        flex: `${n} ${n} 0`,
+                        minWidth: n * CARD_MIN + (n - 1) * 5 + 12,
+                        maxWidth: n * CARD_MAX + (n - 1) * 5 + 12,
+                      }
+                }
               >
                 <h3 className="mb-1 flex items-center gap-1.5 truncate fp-label text-[0.65rem] text-paper">
                   <span className="inline-block h-2.5 w-[3px] shrink-0" style={{ background: g.color }} aria-hidden />
@@ -107,6 +117,7 @@ export function PartsTray({ groups, selected, onPick, onActive }: PartsTrayProps
                         option={o}
                         selected={on}
                         tabIndex={on ? 0 : -1}
+                        roomy={compact}
                         buttonRef={(el) => {
                           refs.current[`${g.key}:${o.id}`] = el
                         }}

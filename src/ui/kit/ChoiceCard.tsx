@@ -120,11 +120,13 @@ export function ChoiceCard({
       onPointerDown={drag ? dragProps.onPointerDown : undefined}
       style={drag ? dragProps.style : undefined}
       data-draggable={drag && !disabled ? 'true' : undefined}
-      onPointerEnter={() => {
-        if (!disabled && sounds) audio.play('sfx.hover')
+      onPointerEnter={(e) => {
+        // A finger "enters" on every tap and the pick makes its own sound: no hover tick on touch
+        if (!disabled && sounds && e.pointerType !== 'touch') audio.play('sfx.hover')
         onHover?.()
       }}
-      className={`group relative ${WIDTH[size]} shrink-0 select-none text-left transition-transform duration-150 ease-out focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kapton ${
+      // Phones: at least a finger tall and wide, no browser long-press menu, and a press that gives way a little
+      className={`group relative ${WIDTH[size]} max-w-full shrink-0 select-none text-left transition-transform duration-150 ease-out [-webkit-touch-callout:none] touch:min-h-11 touch:min-w-11 touch:active:scale-[0.985] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kapton ${
         disabled ? 'cursor-not-allowed opacity-55 grayscale' : 'cursor-pointer hover:-translate-y-0.5'
       }`}
     >

@@ -34,6 +34,7 @@ import { useWorldStore } from '../../state/worldStore'
 import { useCampaignStore } from '../../state/campaignStore'
 import { liftoffReached } from '../flight/launchOrder'
 import { CampaignLayer } from '../campaign/CampaignLayer'
+import { SHORT_QUERY, WIDE_QUERY, useMatchMedia } from '../flight/useMatchMedia'
 
 /*
  * The agency base. The map is the menu: walk into a building to plan the mission, and the flight
@@ -129,18 +130,21 @@ function TopBar() {
   const startNewMission = useGameStore((s) => s.startNewMission)
   const [confirming, setConfirming] = useState(false)
   return (
-    <header className="flex flex-wrap items-stretch gap-x-4 gap-y-2 border-b border-rule bg-ink-1 px-4 py-2 text-paper">
-      <div className="flex items-center gap-2.5 pr-1">
-        <span className="h-6 w-1 shrink-0 bg-kapton" aria-hidden="true" />
-        <span className="block fp-display text-xl leading-none text-paper">MOONSHOT</span>
+    <header className="flex flex-wrap items-stretch gap-x-4 gap-y-2 border-b border-rule bg-ink-1 px-4 py-2 text-paper max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1.5 max-sm:px-3 max-sm:py-1.5 short:flex-nowrap short:gap-x-3 short:py-1">
+      <div className="flex items-center gap-2.5 pr-1 max-sm:order-1 max-sm:gap-2 max-sm:pr-0">
+        <span className="h-6 w-1 shrink-0 bg-kapton max-sm:h-5" aria-hidden="true" />
+        <span className="block fp-display text-xl leading-none text-paper max-sm:sr-only short:max-md:sr-only">MOONSHOT</span>
       </div>
 
-      <AgencyClock />
+      <AgencyClock className="max-sm:order-2" />
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <AgencyWallet />
-        <EngineerSwitch />
-        <AudioControls onStartOver={() => setConfirming(true)} />
+      {/* On a phone the right group dissolves: sound goes up beside the clock, funds and view drop to a second row */}
+      <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:contents short:flex-nowrap">
+        <AgencyWallet className="max-sm:order-4" />
+        <EngineerSwitch className="max-sm:order-5 touch:min-h-9" />
+        <div className="max-sm:order-3 max-sm:ml-auto">
+          <AudioControls onStartOver={() => setConfirming(true)} />
+        </div>
       </div>
 
       {confirming && (
@@ -204,7 +208,11 @@ export function BaseScreen() {
   // to a badge until a mission is chosen, so nothing competes with it.
   const mapLabels = missionOpen ? labels : quietLabels(labels)
   const [newsOpen, setNewsOpen] = useState(false)
-  const showNews = newsDrawerOpen({ openedByPlayer: newsOpen, decisionWaiting: !!simState?.pendingDecision })
+  // Wide screens open the news by itself when a card waits (it says where to answer); on a phone the card is
+  // the whole screen and the news stays a button until it is asked for
+  const wide = useMatchMedia(WIDE_QUERY)
+  const short = useMatchMedia(SHORT_QUERY)
+  const showNews = newsDrawerOpen({ openedByPlayer: newsOpen, decisionWaiting: wide && !!simState?.pendingDecision })
   const hasNews = useRealNews().length > 0
 
   // Walking into a building. While the craft flies, the design is fixed and the buildings only show its state.
@@ -217,12 +225,41 @@ export function BaseScreen() {
       ? () => openLadder()
       : (id: BuildingId) => (simState ? reviseAt(BUILDING_STEPS[id][0]) : openBuilding(id))
 
+  // Left: what really happened (no events, no panel). Wide screens float it over the map's left edge; below
+  // that it is a button in the map's corner (opening as a sheet over the map)
+  const news = hasNews ? (
+    <div
+      className={
+        wide
+          ? 'flex min-h-0 flex-col lg:pointer-events-none lg:absolute lg:bottom-6 lg:left-6 lg:top-6 lg:z-10 lg:w-72'
+          : `absolute left-3 top-3 z-30 flex min-h-0 flex-col ${showNews ? 'right-3 max-h-[calc(100%-1.5rem)]' : ''}`
+      }
+    >
+      <div className="flex min-h-0 flex-col lg:pointer-events-auto">
+        {showNews ? (
+          <Notifications onHide={() => setNewsOpen(false)} />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNewsOpen(true)}
+            aria-expanded={false}
+            className="fp-label self-start border border-rule-strong bg-ink-1/95 px-3 py-2 text-paper-dim hover:text-paper max-lg:min-h-10"
+          >
+            Notifications ▸
+          </button>
+        )}
+      </div>
+    </div>
+  ) : null
+
   return (
-    <div className="flex min-h-screen flex-col bg-ink-0 lg:h-screen lg:min-h-0">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-ink-0 lg:h-screen">
       <TopBar />
-      {/* Wide screens: the map fills the area and both dashboards float over its edges. Phones: stacked. */}
-      <div className="relative flex flex-1 flex-col gap-3 p-3 lg:block lg:min-h-0">
-        <div className="relative h-[60vh] min-h-[360px] overflow-hidden border border-rule lg:absolute lg:inset-3 lg:h-auto lg:min-h-0">
+      {/* Wide screens: the map fills the area and both dashboards float over its edges.
+          Phones upright: the map (or the flight) takes what the top bar and the mission strip leave, and nothing scrolls the page.
+          Phones on their side: the map on the left, the mission panel in a column on the right. */}
+      <div className="relative flex min-h-0 flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3 lg:block max-lg:short:flex-row">
+        <div className="relative min-h-[11rem] flex-1 overflow-hidden border border-rule lg:absolute lg:inset-3 lg:h-auto lg:min-h-0 max-lg:short:min-h-0">
           {simState ? (
             <FlightStage
               sim={simState}
@@ -231,33 +268,16 @@ export function BaseScreen() {
           ) : (
             <BaseMap labels={mapLabels} onBuildingClick={onBuildingClick} hq={hq} />
           )}
+          {!wide && !spaceShowing && news}
         </div>
         {/* The space view has the whole map: no side panels, only its own Back to agency */}
         {!spaceShowing && (
           <>
-            {/* Left: what really happened (no events, no panel) */}
-            {hasNews && (
-              <div className="flex min-h-0 flex-col lg:pointer-events-none lg:absolute lg:bottom-6 lg:left-6 lg:top-6 lg:z-10 lg:w-72">
-                <div className="flex min-h-0 flex-col lg:pointer-events-auto">
-                  {showNews ? (
-                    <Notifications onHide={() => setNewsOpen(false)} />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setNewsOpen(true)}
-                      aria-expanded={false}
-                      className="fp-label self-start border border-rule-strong bg-ink-1/95 px-3 py-2 text-paper-dim hover:text-paper"
-                    >
-                      Notifications ▸
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
+            {wide && news}
             {/* Right: the current mission and its log. With no mission yet it comes first on a narrow screen, so the one start is never below the fold. */}
             <div
-              className={`flex min-h-0 flex-col lg:pointer-events-none lg:absolute lg:bottom-6 lg:right-6 lg:top-6 lg:z-10 lg:w-80 ${
-                missionOpen ? '' : 'max-lg:order-first'
+              className={`flex min-h-0 flex-col lg:pointer-events-none lg:absolute lg:bottom-6 lg:right-6 lg:top-6 lg:z-10 lg:w-80 max-lg:shrink-0 max-lg:overflow-y-auto max-lg:p-1 max-lg:short:w-[19rem] max-lg:short:max-h-none ${
+                missionOpen ? 'max-lg:max-h-[46dvh]' : short ? '' : 'max-lg:order-first'
               }`}
             >
               <div className="relative flex min-h-0 flex-col lg:pointer-events-auto">
