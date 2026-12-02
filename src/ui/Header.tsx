@@ -17,14 +17,14 @@ export function Header() {
     <header className="border-b border-rule bg-ink-1 select-none">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 max-sm:flex-nowrap max-sm:gap-2 max-sm:px-3 max-sm:py-1.5 short:flex-nowrap short:py-1">
         {/* Left: the game, the mission and the way back to the base */}
-        <div className="flex min-w-0 items-center gap-3 max-sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-3 max-sm:gap-1.5">
           <span className="h-3 w-1 shrink-0 bg-[var(--role-accent)]" aria-hidden="true" />
           <h1 className={`fp-display text-lg text-paper ${screen !== 'title' ? 'max-sm:sr-only' : ''}`}>Moonshot</h1>
           {screen !== 'title' && <span className="fp-label hidden sm:inline short:hidden">{lunarIceMapperBrief.name}</span>}
           {screen !== 'title' && (
             <button onClick={() => setScreen('base')} className="fp-btn-secondary ml-2 max-sm:ml-0 whitespace-nowrap">
               ← <span className="max-sm:hidden">Agency base</span>
-              <span className="sm:hidden">Base</span>
+              <span className="sm:hidden max-[379px]:sr-only">Base</span>
             </button>
           )}
           {/* The success numbers stay one click away while designing */}
